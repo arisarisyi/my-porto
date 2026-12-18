@@ -62,12 +62,14 @@ export class ThreeEngineService {
     trim: THREE.MeshStandardMaterial | null;
     floor: THREE.MeshStandardMaterial | null;
     ceiling: THREE.MeshStandardMaterial | null;
+    stage: THREE.MeshStandardMaterial | null;
   } = {
     wall: null,
     panel: null,
     trim: null,
     floor: null,
     ceiling: null,
+    stage: null,
   };
 
   private accentMaterials: THREE.MeshStandardMaterial[] = [];
@@ -79,6 +81,9 @@ export class ThreeEngineService {
   private keyLight: THREE.DirectionalLight | null = null;
   private fillLight: THREE.DirectionalLight | null = null;
   private rimLight: THREE.PointLight | null = null;
+  private wingLightLeft: THREE.PointLight | null = null;
+  private wingLightRight: THREE.PointLight | null = null;
+  private ceilingLight: THREE.PointLight | null = null;
 
   private disposables: { dispose(): void }[] = [];
   private resizeHandler: (() => void) | null = null;
@@ -186,37 +191,45 @@ export class ThreeEngineService {
       return;
     }
 
-    const bg = dark ? 0x050912 : 0xd3dde8;
+    const bg = dark ? 0x0c1424 : 0xd3dde8;
     this.scene.background = new THREE.Color(bg);
     if (this.scene.fog instanceof THREE.FogExp2) {
       this.scene.fog.color.setHex(bg);
-      this.scene.fog.density = dark ? 0.02 : 0.01;
+      this.scene.fog.density = dark ? 0.0085 : 0.01;
     }
 
     if (dark) {
-      this.ambientLight.intensity = 0.58;
-      this.hemiLight.intensity = 0.45;
-      this.keyLight.intensity = 0.9;
-      this.fillLight.intensity = 0.45;
-      this.rimLight.intensity = 55;
+      this.ambientLight.intensity = 1.15;
+      this.hemiLight.intensity = 0.95;
+      this.keyLight.intensity = 1.15;
+      this.fillLight.intensity = 0.75;
+      this.rimLight.intensity = 45;
+      if (this.wingLightLeft) this.wingLightLeft.intensity = 32;
+      if (this.wingLightRight) this.wingLightRight.intensity = 32;
+      if (this.ceilingLight) this.ceilingLight.intensity = 38;
 
-      this.architecturalMaterials.wall?.color.setHex(0x101827);
-      this.architecturalMaterials.panel?.color.setHex(0x182336);
-      this.architecturalMaterials.trim?.color.setHex(0x28354a);
-      this.architecturalMaterials.floor?.color.setHex(0x0b1220);
-      this.architecturalMaterials.ceiling?.color.setHex(0x111a2b);
+      this.architecturalMaterials.wall?.color.setHex(0x1f2d45);
+      this.architecturalMaterials.panel?.color.setHex(0x2c3e5c);
+      this.architecturalMaterials.trim?.color.setHex(0x52698d);
+      this.architecturalMaterials.floor?.color.setHex(0x334461);
+      this.architecturalMaterials.ceiling?.color.setHex(0x263752);
+      this.architecturalMaterials.stage?.color.setHex(0x263752);
     } else {
       this.ambientLight.intensity = 1.1;
       this.hemiLight.intensity = 1.15;
       this.keyLight.intensity = 1.25;
       this.fillLight.intensity = 0.7;
       this.rimLight.intensity = 18;
+      if (this.wingLightLeft) this.wingLightLeft.intensity = 8;
+      if (this.wingLightRight) this.wingLightRight.intensity = 8;
+      if (this.ceilingLight) this.ceilingLight.intensity = 10;
 
       this.architecturalMaterials.wall?.color.setHex(0xd6dfe8);
       this.architecturalMaterials.panel?.color.setHex(0xe4ebf2);
       this.architecturalMaterials.trim?.color.setHex(0x9fb0c2);
       this.architecturalMaterials.floor?.color.setHex(0xc8d3df);
       this.architecturalMaterials.ceiling?.color.setHex(0xcfd9e4);
+      this.architecturalMaterials.stage?.color.setHex(0xdbe4ee);
     }
   }
 
@@ -403,12 +416,24 @@ export class ThreeEngineService {
     this.rimLight = new THREE.PointLight(0x06b6d4, 18, 45);
     this.rimLight.position.set(0, 6.2, -7.5);
 
+    this.wingLightLeft = new THREE.PointLight(0x93c5fd, 8, 28);
+    this.wingLightLeft.position.set(-10.5, 5.2, -1.5);
+
+    this.wingLightRight = new THREE.PointLight(0x93c5fd, 8, 28);
+    this.wingLightRight.position.set(10.5, 5.2, -1.5);
+
+    this.ceilingLight = new THREE.PointLight(0xcbd5e1, 10, 32);
+    this.ceilingLight.position.set(0, 8.8, -3.5);
+
     this.scene.add(
       this.ambientLight,
       this.hemiLight,
       this.keyLight,
       this.fillLight,
       this.rimLight,
+      this.wingLightLeft,
+      this.wingLightRight,
+      this.ceilingLight,
     );
   }
 
@@ -755,6 +780,7 @@ export class ThreeEngineService {
       roughness: 0.45,
       metalness: 0.25,
     });
+    this.architecturalMaterials.stage = stageMat;
     const baseGeo = new THREE.CylinderGeometry(2.55, 2.75, 0.12, 64);
     const base = new THREE.Mesh(baseGeo, stageMat);
     base.position.y = 0.06;
