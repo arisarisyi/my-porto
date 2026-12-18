@@ -6,6 +6,8 @@ import {
   inject,
   signal,
 } from '@angular/core';
+import { AudioService } from '../../core/services/audio.service';
+import { UiStateService } from '../../core/services/ui-state.service';
 
 const BOOT_LINES: string[] = [
   '[ OK ] initializing secure shell ....... root@arisyi-3d',
@@ -53,6 +55,8 @@ export class LoadingScreenComponent {
 
   private readonly timers: ReturnType<typeof setTimeout>[] = [];
   private readonly intervals: ReturnType<typeof setInterval>[] = [];
+  private readonly audio = inject(AudioService);
+  private readonly ui = inject(UiStateService);
   private finished = false;
 
   constructor() {
@@ -112,6 +116,11 @@ export class LoadingScreenComponent {
     this.displayName.set(TARGET_NAME);
     this.displayRole.set(TARGET_ROLE);
     this.accessGranted.set(true);
+
+    // Entering the main page: hand audio over to the AudioService. A skip
+    // click doubles as the user gesture browsers require for playback.
+    this.ui.isMuted.set(false);
+    this.audio.requestAutostart();
 
     this.timers.push(setTimeout(() => this.fading.set(true), 420));
     this.timers.push(setTimeout(() => this.visible.set(false), 1050));
