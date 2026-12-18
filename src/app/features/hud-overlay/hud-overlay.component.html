@@ -1,0 +1,189 @@
+<div
+  class="pointer-events-none fixed inset-0 z-10 select-none font-sans"
+  [class.pentest-mode]="isPentest()"
+  [class.light-hud]="!ui.isDarkTheme()"
+>
+  <!-- ======================= TOP COMMAND BAR ======================= -->
+  <header
+    class="absolute top-0 right-0 left-0 flex flex-wrap items-center justify-between gap-2 px-3 py-2.5 sm:gap-3 sm:px-6 sm:py-3"
+  >
+    <!-- Identity Badge -->
+    <button
+      type="button"
+      (click)="jumpToScreen(ui.screens[0])"
+      class="hud-plaque pointer-events-auto flex items-center gap-2.5 px-2.5 py-1.5 text-left transition sm:gap-3 sm:px-3.5 sm:py-2"
+    >
+      <img
+        [src]="info.photo"
+        [alt]="info.name"
+        class="h-7 w-7 rounded-lg border object-cover sm:h-8 sm:w-8"
+        [class.border-cyan-500/70]="!isPentest()"
+        [class.border-red-500/70]="isPentest()"
+      />
+      <div class="flex items-center gap-2 sm:gap-2.5">
+        <div class="leading-tight">
+          <div class="text-[11px] font-extrabold tracking-wider uppercase sm:text-xs">{{ info.name }}</div>
+          <div class="hidden font-mono text-[10px] tracking-wider opacity-75 sm:block">
+            {{ ui.activeModeMeta().shortLabel }}
+          </div>
+        </div>
+        <span class="hidden h-5 w-px bg-current opacity-20 md:inline-block"></span>
+        <span class="hidden font-mono text-[11px] font-semibold tracking-[0.2em] opacity-80 md:inline-block">
+          COMMAND CENTER
+        </span>
+      </div>
+    </button>
+
+    <!-- Controls Cluster -->
+    <div class="pointer-events-auto flex flex-wrap items-center justify-end gap-1.5 sm:gap-2">
+      <!-- Dual Portfolio Mode Switcher -->
+      <div
+        class="hud-btn flex items-center gap-1 p-0.5 sm:p-1"
+        role="group"
+        aria-label="Portfolio Mode"
+      >
+        <button
+          type="button"
+          (click)="setMode('SE')"
+          class="rounded px-2 py-0.5 font-mono text-[10px] font-bold transition sm:px-2.5 sm:text-[11px]"
+          [class.bg-cyan-500]="!isPentest()"
+          [class.text-slate-950]="!isPentest()"
+          [class.opacity-60]="isPentest()"
+        >
+          SE
+        </button>
+        <button
+          type="button"
+          (click)="setMode('PENTEST')"
+          class="rounded px-2 py-0.5 font-mono text-[10px] font-bold transition sm:px-2.5 sm:text-[11px]"
+          [class.bg-red-500]="isPentest()"
+          [class.text-white]="isPentest()"
+          [class.opacity-60]="!isPentest()"
+        >
+          PENTEST
+        </button>
+      </div>
+
+      <!-- Audio Toggle -->
+      <button
+        type="button"
+        (click)="toggleAudio()"
+        [attr.aria-pressed]="!ui.isMuted()"
+        [title]="ui.isMuted() ? t().audioOff : t().audioOn"
+        class="hud-btn"
+      >
+        @if (ui.isMuted()) {
+          <span aria-hidden="true">&#128263;</span>
+        } @else {
+          <span aria-hidden="true">&#128266;</span>
+        }
+      </button>
+
+      <!-- Theme Lighting Toggle -->
+      <button
+        type="button"
+        (click)="toggleTheme()"
+        [attr.aria-pressed]="!ui.isDarkTheme()"
+        [title]="ui.isDarkTheme() ? t().themeDark : t().themeLight"
+        class="hud-btn"
+      >
+        @if (ui.isDarkTheme()) {
+          <span aria-hidden="true">&#9789;</span>
+        } @else {
+          <span aria-hidden="true">&#9728;</span>
+        }
+      </button>
+
+      <!-- Language Switch -->
+      <div class="hud-btn flex items-center gap-0.5 p-0.5 sm:gap-1 sm:p-1" role="group" [attr.aria-label]="t().language">
+        <button
+          type="button"
+          (click)="setLanguage('id')"
+          [class.hud-btn-active]="ui.currentLang() === 'id'"
+          class="rounded px-1.5 py-0.5 text-[10px] sm:px-2 sm:text-[11px]"
+        >
+          ID
+        </button>
+        <button
+          type="button"
+          (click)="setLanguage('en')"
+          [class.hud-btn-active]="ui.currentLang() === 'en'"
+          class="rounded px-1.5 py-0.5 text-[10px] sm:px-2 sm:text-[11px]"
+        >
+          EN
+        </button>
+      </div>
+
+      <!-- Tour Button -->
+      <button type="button" (click)="startTour()" class="hud-btn hud-btn-primary">
+        &#9654; <span class="hidden sm:inline">{{ ui.isTouring() ? t().touring : t().tour }}</span>
+        <span class="sm:hidden">{{ ui.isTouring() ? 'STOP' : 'TUR' }}</span>
+      </button>
+
+      <!-- Reset View -->
+      <button type="button" (click)="endTour()" class="hud-btn">
+        <span class="hidden sm:inline">{{ t().reset }}</span>
+        <span class="sm:hidden">RESET</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- ======================= HOVER TOOLTIP ======================= -->
+  @if (ui.hoveredPanel(); as hovered) {
+    <div class="pointer-events-none fixed top-16 left-1/2 hidden -translate-x-1/2 sm:block sm:top-20">
+      <div
+        class="rounded-full border bg-slate-950/90 px-4 py-1.5 font-mono text-xs whitespace-nowrap shadow-lg backdrop-blur-md"
+        [class.border-cyan-400/60]="!isPentest()"
+        [class.text-cyan-200]="!isPentest()"
+        [class.border-red-500/60]="isPentest()"
+        [class.text-red-200]="isPentest()"
+      >
+        {{ hovered.hoverTitle[ui.currentLang()] }} &mdash;
+        {{ ui.currentLang() === 'id' ? 'Klik untuk membuka' : 'Click to inspect' }}
+      </div>
+    </div>
+  }
+
+  <!-- ======================= BOTTOM DOCK & HINT ======================= -->
+  <footer
+    class="absolute right-0 bottom-0 left-0 flex flex-col items-center gap-2 px-2 pb-2.5 sm:px-3 sm:pb-4"
+  >
+    <!-- 6-Station Quick Jump Dock (scrollable horizontally on small screens) -->
+    <nav
+      class="hud-dock no-scrollbar pointer-events-auto flex max-w-full items-center gap-1 overflow-x-auto rounded-2xl p-1 backdrop-blur-md sm:gap-1.5 sm:p-1.5"
+      aria-label="3D Stations"
+    >
+      @for (screen of ui.screens; track screen.id) {
+        <button
+          type="button"
+          (click)="jumpToScreen(screen)"
+          [disabled]="ui.isCameraMoving()"
+          class="flex shrink-0 items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-[11px] font-semibold whitespace-nowrap transition disabled:opacity-50 sm:px-3 sm:text-xs"
+          [class.bg-cyan-500/25]="ui.activeScreen()?.id === screen.id && !isPentest()"
+          [class.text-cyan-300]="ui.activeScreen()?.id === screen.id && !isPentest()"
+          [class.border]="ui.activeScreen()?.id === screen.id"
+          [class.border-cyan-400/60]="ui.activeScreen()?.id === screen.id && !isPentest()"
+          [class.bg-red-500/25]="ui.activeScreen()?.id === screen.id && isPentest()"
+          [class.text-red-300]="ui.activeScreen()?.id === screen.id && isPentest()"
+          [class.border-red-400/60]="ui.activeScreen()?.id === screen.id && isPentest()"
+          [class.hover:bg-white/10]="ui.activeScreen()?.id !== screen.id"
+        >
+          <span class="font-mono text-[10px] opacity-65">{{ screen.code }}</span>
+          <span>{{ screen.shortLabel[ui.currentLang()] }}</span>
+        </button>
+      }
+    </nav>
+
+    <p
+      class="hidden rounded-full border border-white/15 bg-slate-950/60 px-4 py-1 text-[11px] text-white/80 backdrop-blur-sm md:block"
+    >
+      {{ t().instruction }}
+    </p>
+  </footer>
+
+  <!-- ======================= RICH DETAIL MODAL ======================= -->
+  <app-screen-detail
+    (navigateScreen)="jumpToScreen($event)"
+    (closeModal)="closeDetail()"
+  />
+</div>

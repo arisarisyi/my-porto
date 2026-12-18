@@ -1,0 +1,81 @@
+@if (visible()) {
+  <div
+    class="boot fixed inset-0 z-50 overflow-hidden bg-[#020409] text-[#00ff9c]"
+    [class.boot-fade]="fading()"
+    (click)="skip()"
+    (keydown.escape)="skip()"
+    tabindex="-1"
+    role="status"
+    aria-label="Loading portfolio"
+  >
+    <!-- Matrix rain columns -->
+    <div class="absolute inset-0" aria-hidden="true">
+      @for (col of rainColumns(); track $index) {
+        <div
+          class="rain-col absolute -top-full font-mono whitespace-pre leading-tight"
+          [class.rain-dim]="col.dim"
+          [style.left.%]="col.left"
+          [style.font-size.px]="col.fontSize"
+          [style.animation-duration.s]="col.duration"
+          [style.animation-delay.s]="col.delay"
+        >{{ col.chars }}</div>
+      }
+    </div>
+
+    <!-- CRT scanlines + vignette -->
+    <div class="scanlines pointer-events-none absolute inset-0" aria-hidden="true"></div>
+    <div class="vignette pointer-events-none absolute inset-0" aria-hidden="true"></div>
+
+    <!-- Terminal window -->
+    <div class="relative z-10 mx-auto flex h-full max-w-xl items-center px-4">
+      <div class="terminal w-full rounded-lg border border-[#00ff9c]/30 bg-black/70 shadow-[0_0_80px_rgba(0,255,156,0.12)] backdrop-blur-sm">
+        <!-- Title bar -->
+        <div class="flex items-center gap-2 border-b border-[#00ff9c]/20 bg-[#00ff9c]/5 px-4 py-2">
+          <span class="dot bg-[#ff5f57]"></span>
+          <span class="dot bg-[#febc2e]"></span>
+          <span class="dot bg-[#28c840]"></span>
+          <span class="ml-2 font-mono text-xs text-[#00ff9c]/60">root&#64;command-center:~</span>
+        </div>
+
+        <!-- Body -->
+        <div class="p-5 font-mono text-xs sm:text-sm">
+          <!-- Identity -->
+          <h1 class="mb-1 min-h-8 text-2xl font-bold tracking-[0.2em] text-[#00ff9c] drop-shadow-[0_0_12px_rgba(0,255,156,0.5)] sm:text-3xl">
+            {{ displayName() }}
+          </h1>
+          <p class="mb-5 min-h-4 text-[10px] tracking-[0.15em] text-[#00ff9c]/60 sm:text-xs">
+            {{ displayRole() }}
+          </p>
+
+          <!-- Boot log -->
+          <div class="mb-4 h-36 overflow-hidden rounded bg-black/60 p-3 leading-relaxed">
+            @for (line of bootLines(); track $index) {
+              <div class="type-in" [class.log-ready]="line.startsWith('>>')">{{ line }}</div>
+            }
+            @if (progress() < 100) {
+              <div class="cursor-blink">{{ bar() }}</div>
+            }
+          </div>
+
+          <!-- Progress -->
+          <div class="mb-1 flex items-center justify-between text-[10px] text-[#00ff9c]/70">
+            <span class="tracking-[0.25em]">
+              {{ accessGranted() ? 'ACCESS GRANTED' : 'INITIALIZING' }}
+            </span>
+            <span>{{ progress() }}%</span>
+          </div>
+          <div class="h-1.5 overflow-hidden rounded-full bg-[#00ff9c]/10">
+            <div
+              class="h-full bg-[#00ff9c] shadow-[0_0_10px_rgba(0,255,156,0.7)] transition-all duration-100"
+              [style.width.%]="progress()"
+            ></div>
+          </div>
+
+          <p class="mt-4 text-center text-[10px] text-[#00ff9c]/40">
+            [ click to skip ] &mdash; unauthorized access will be logged
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+}
