@@ -24,6 +24,26 @@ function getDims(kind: PanelVisualKind): { w: number; h: number } {
   return { w: 1408, h: 408 };
 }
 
+// --- Badge photo for the identity panel --------------------------------
+// The portrait streams in asynchronously; until it arrives the panel draws
+// the "IA" monogram fallback, then repaints itself once loaded.
+let badgePhotoImg: HTMLImageElement | null = null;
+let badgePhotoLoad: Promise<HTMLImageElement | null> | null = null;
+
+function loadBadgePhoto(): Promise<HTMLImageElement | null> {
+  if (badgePhotoLoad) return badgePhotoLoad;
+  badgePhotoLoad = new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      badgePhotoImg = img;
+      resolve(img);
+    };
+    img.onerror = () => resolve(null);
+    img.src = '/badge-photo.jpg';
+  });
+  return badgePhotoLoad;
+}
+
 function configureSharpTexture(tex: THREE.CanvasTexture, maxAnisotropy: number): THREE.CanvasTexture {
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = maxAnisotropy;
@@ -50,7 +70,20 @@ export function createPanoramicTexture(
     drawPanel(ctx, w, h, panel.visualKind, mode, lang);
   }
 
-  return configureSharpTexture(new THREE.CanvasTexture(canvas), maxAnisotropy);
+  const texture = configureSharpTexture(new THREE.CanvasTexture(canvas), maxAnisotropy);
+
+  // Identity panel: repaint with the real portrait once it has loaded.
+  if (panel.visualKind === 'profile') {
+    void loadBadgePhoto().then((img) => {
+      if (!img) return;
+      const cctx = (texture.image as HTMLCanvasElement).getContext('2d');
+      if (!cctx) return;
+      drawPanel(cctx, w, h, panel.visualKind, mode, lang);
+      texture.needsUpdate = true;
+    });
+  }
+
+  return texture;
 }
 
 export function updatePanoramicTexture(
@@ -668,15 +701,28 @@ function drawProfilePanel(
   const meta = MODE_METADATA[mode];
   drawPanelHeader(ctx, w, '01 // IDENTITY', 'IMAM AL ARISYI — PROFILE', accent);
 
-  // Left card: Avatar + Name + Role
-  ctx.fillStyle = accentSoft;
+  // Left card: real portrait (badge photo) in a rounded frame — falls back
+  // to the "IA" monogram only until the image has streamed in.
+  ctx.save();
   roundRect(ctx, 30, 108, 128, 128, 16);
-  ctx.fill();
+  ctx.clip();
+  if (badgePhotoImg) {
+    const scale = Math.max(128 / badgePhotoImg.width, 128 / badgePhotoImg.height);
+    const dw = badgePhotoImg.width * scale;
+    const dh = badgePhotoImg.height * scale;
+    ctx.drawImage(badgePhotoImg, 30 + (128 - dw) / 2, 108 + (128 - dh) / 2, dw, dh);
+  } else {
+    ctx.fillStyle = accentSoft;
+    ctx.fillRect(30, 108, 128, 128);
+    ctx.fillStyle = accent;
+    ctx.font = '800 56px ui-monospace, monospace';
+    ctx.fillText('IA', 60, 190);
+  }
+  ctx.restore();
   ctx.strokeStyle = accentBorder;
+  ctx.lineWidth = 2;
+  roundRect(ctx, 30, 108, 128, 128, 16);
   ctx.stroke();
-  ctx.fillStyle = accent;
-  ctx.font = '800 56px ui-monospace, monospace';
-  ctx.fillText('IA', 60, 190);
 
   ctx.fillStyle = '#ffffff';
   ctx.font = '800 36px Inter, system-ui, sans-serif';
@@ -686,9 +732,27 @@ function drawProfilePanel(
   ctx.font = '700 24px Inter, system-ui, sans-serif';
   ctx.fillText(meta.title[lang], 180, 184);
 
-  ctx.fillStyle = '#cbd5e1';
-  ctx.font = '18px ui-monospace, monospace';
-  ctx.fillText(`${PERSONAL_INFO.location}  •  ~4 YRS EXP  •  eJPT / CJWPT / Web-RTA`, 180, 220);
+  // Tag chips row beneath the role line
+  const chips = [
+    PERSONAL_INFO.location.toUpperCase(),
+    '~4 YRS EXP',
+    'eJPT / CJWPT / WEB-RTA',
+    meta.shortLabel.toUpperCase(),
+  ];
+  let chipX = 180;
+  chips.forEach((chip) => {
+    ctx.font = '700 15px ui-monospace, monospace';
+    const chipW = ctx.measureText(chip).width + 28;
+    ctx.fillStyle = accentSoft;
+    roundRect(ctx, chipX, 206, chipW, 32, 8);
+    ctx.fill();
+    ctx.strokeStyle = accentBorder;
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    ctx.fillStyle = '#e2e8f0';
+    ctx.fillText(chip, chipX + 14, 227);
+    chipX += chipW + 12;
+  });
 
   // Right: 3 clean stat tiles
   const stats = [

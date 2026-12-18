@@ -11,216 +11,223 @@
       (click)="closeModal.emit()"
     ></div>
 
-    <!-- Modal Shell -->
+    <!-- Modal Shell — editorial dossier card -->
     <article
-      class="relative flex max-h-[88vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border bg-slate-950/95 text-slate-100 shadow-2xl transition-colors duration-300"
+      class="relative flex max-h-[88vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border bg-slate-950/95 text-slate-100 shadow-2xl transition-colors duration-300"
       [class.border-cyan-400/40]="!isPentest()"
       [class.shadow-[0_0_70px_rgba(6,182,212,0.22)]]="!isPentest()"
       [class.border-red-500/45]="isPentest()"
       [class.shadow-[0_0_70px_rgba(239,68,68,0.24)]]="isPentest()"
     >
-      <!-- Header -->
+      <!-- ══ Header bar: title left · nav icons + close right ══ -->
       <header
-        class="flex flex-wrap items-center justify-between gap-3 border-b px-5 py-4 sm:px-7"
+        class="flex h-16 flex-none items-center justify-between gap-3 border-b px-4 sm:px-8"
         [class.border-cyan-500/20]="!isPentest()"
         [class.bg-cyan-500/5]="!isPentest()"
         [class.border-red-500/20]="isPentest()"
         [class.bg-red-500/5]="isPentest()"
       >
-        <div>
+        <div class="min-w-0">
           <p
-            class="font-mono text-[11px] font-semibold tracking-[0.25em] uppercase"
+            class="truncate font-mono text-[11px] font-semibold tracking-[0.25em] uppercase"
             [class.text-cyan-400]="!isPentest()"
             [class.text-red-400]="isPentest()"
           >
             [{{ current.code }}] // {{ current.subtitle[lang()] }}
           </p>
-          <h2 class="mt-0.5 text-xl font-bold tracking-tight text-white sm:text-2xl">
+          <h2 class="truncate text-lg font-bold tracking-tight text-white">
             {{ current.title[lang()] }}
           </h2>
         </div>
 
-        <div class="flex items-center gap-2">
+        <div class="flex flex-none items-center gap-1">
           <button
             type="button"
             (click)="stepScreen(-1)"
-            class="rounded-lg border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-semibold text-slate-200 transition hover:bg-white/10"
+            class="flex h-11 w-11 items-center justify-center rounded-lg text-slate-300 transition hover:bg-white/10 hover:text-white"
             [title]="lang() === 'id' ? 'Stasiun sebelumnya' : 'Previous station'"
+            aria-label="Previous"
           >
-            &larr;
+            <i class="fa-solid fa-arrow-left text-[17px]" aria-hidden="true"></i>
           </button>
           <button
             type="button"
             (click)="stepScreen(1)"
-            class="rounded-lg border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-semibold text-slate-200 transition hover:bg-white/10"
+            class="flex h-11 w-11 items-center justify-center rounded-lg text-slate-300 transition hover:bg-white/10 hover:text-white"
             [title]="lang() === 'id' ? 'Stasiun berikutnya' : 'Next station'"
+            aria-label="Next"
           >
-            &rarr;
+            <i class="fa-solid fa-arrow-right text-[17px]" aria-hidden="true"></i>
           </button>
           <button
             type="button"
             (click)="closeModal.emit()"
-            class="ml-1 rounded-lg border px-3 py-1.5 text-xs font-semibold transition"
-            [class.border-cyan-400/40]="!isPentest()"
-            [class.bg-cyan-500/15]="!isPentest()"
-            [class.text-cyan-200]="!isPentest()"
-            [class.hover:bg-cyan-500/25]="!isPentest()"
-            [class.border-red-400/40]="isPentest()"
-            [class.bg-red-500/15]="isPentest()"
-            [class.text-red-200]="isPentest()"
-            [class.hover:bg-red-500/25]="isPentest()"
+            class="ml-2 flex h-11 items-center gap-2 rounded-lg border border-white/25 px-4 text-sm font-medium text-slate-100 transition hover:bg-white/10"
           >
-            {{ lang() === 'id' ? 'Tutup' : 'Close' }} &times;
+            {{ lang() === 'id' ? 'Tutup' : 'Close' }}
+            <i class="fa-solid fa-xmark text-base" aria-hidden="true"></i>
           </button>
         </div>
       </header>
 
-      <!-- Scrollable Body -->
-      <div class="custom-scrollbar flex-1 overflow-y-auto p-5 sm:p-7">
+      <!-- ══ Scrollable body: editorial sections with thin rules ══ -->
+      <div class="custom-scrollbar flex-1 overflow-y-auto px-5 py-7 sm:px-10 sm:py-9">
         @switch (current.id) {
-          <!-- ==================== 01. PROFILE ==================== -->
+          <!-- ==================== 01. PROFILE — dossier hero ==================== -->
           @case ('profile') {
-            <div class="space-y-6">
-              <div class="flex flex-col gap-6 sm:flex-row sm:items-center">
-                <img
-                  [src]="info.photo"
-                  [alt]="info.name"
-                  class="h-28 w-28 shrink-0 rounded-2xl border-2 object-cover shadow-lg sm:h-32 sm:w-32"
-                  [class.border-cyan-400/60]="!isPentest()"
-                  [class.border-red-500/60]="isPentest()"
-                />
+            <!-- Hero row: photo + big identity -->
+            <div class="flex flex-col gap-6 sm:flex-row sm:gap-10">
+              <img
+                [src]="info.photo"
+                [alt]="info.name"
+                class="h-52 w-40 flex-none rounded-md border border-white/10 object-cover shadow-lg"
+                [class.ring-1]="true"
+                [class.ring-cyan-400/50]="!isPentest()"
+                [class.ring-red-500/50]="isPentest()"
+              />
 
-                <div class="flex-1 space-y-2">
-                  <div class="flex flex-wrap items-center gap-2">
-                    <h3 class="text-2xl font-bold text-white">{{ info.name }}</h3>
-                    <span
-                      class="rounded-full border px-2.5 py-0.5 font-mono text-[11px] font-semibold"
-                      [class.border-cyan-400/40]="!isPentest()"
-                      [class.bg-cyan-400/10]="!isPentest()"
-                      [class.text-cyan-300]="!isPentest()"
-                      [class.border-red-400/40]="isPentest()"
-                      [class.bg-red-400/10]="isPentest()"
-                      [class.text-red-300]="isPentest()"
-                    >
-                      {{ info.location }}
-                    </span>
+              <div class="flex min-w-0 flex-1 flex-col justify-between gap-7">
+                <div>
+                  <div class="flex items-center gap-1.5 text-sm text-slate-400">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6-5.2-6-10a6 6 0 1 1 12 0c0 4.8-6 10-6 10z"/><circle cx="12" cy="11" r="2.2"/></svg>
+                    {{ info.location }}
                   </div>
+                  <h3 class="mt-3.5 text-4xl font-bold leading-[1.05] tracking-tight text-white sm:text-5xl">
+                    {{ info.name }}
+                  </h3>
                   <p
-                    class="text-base font-semibold"
+                    class="mt-2.5 text-lg font-semibold sm:text-xl"
                     [class.text-cyan-400]="!isPentest()"
                     [class.text-red-400]="isPentest()"
                   >
                     {{ ui.activeModeMeta().title[lang()] }}
                   </p>
-                  <p class="text-sm text-slate-300">
+                  <p class="mt-1.5 text-base text-slate-300">
                     {{ ui.activeModeMeta().tagline[lang()] }}
                   </p>
+                </div>
 
-                  <!-- Inline Mode Switch -->
-                  <div class="flex flex-wrap items-center gap-2 pt-1">
-                    <span class="font-mono text-[11px] text-slate-400">
-                      {{ lang() === 'id' ? 'Fokus Profil:' : 'Focus Mode:' }}
-                    </span>
-                    <button
-                      type="button"
-                      (click)="switchMode('SE')"
-                      class="rounded-md border px-2.5 py-1 font-mono text-xs font-semibold transition"
-                      [class.border-cyan-400]="!isPentest()"
-                      [class.bg-cyan-500/20]="!isPentest()"
-                      [class.text-cyan-200]="!isPentest()"
-                      [class.border-white/15]="isPentest()"
-                      [class.text-slate-400]="isPentest()"
-                    >
-                      SE // PLATFORM
-                    </button>
-                    <button
-                      type="button"
-                      (click)="switchMode('PENTEST')"
-                      class="rounded-md border px-2.5 py-1 font-mono text-xs font-semibold transition"
-                      [class.border-red-500]="isPentest()"
-                      [class.bg-red-500/20]="isPentest()"
-                      [class.text-red-200]="isPentest()"
-                      [class.border-white/15]="!isPentest()"
-                      [class.text-slate-400]="!isPentest()"
-                    >
-                      PENTEST // RED TEAM
-                    </button>
-                  </div>
+                <!-- Focus chips: filled = active mode, outlined = inactive -->
+                <div class="flex flex-wrap items-center gap-2.5">
+                  <span class="mr-1 text-xs text-slate-400">
+                    {{ lang() === 'id' ? 'Fokus profil' : 'Profile focus' }}
+                  </span>
+                  <button
+                    type="button"
+                    (click)="switchMode('SE')"
+                    class="inline-flex h-8 items-center rounded-full px-4 text-[13px] font-medium transition"
+                    [class.bg-cyan-400]="!isPentest()"
+                    [class.text-slate-950]="!isPentest()"
+                    [class.hover:bg-cyan-300]="!isPentest()"
+                    [class.border]="isPentest()"
+                    [class.border-white/25]="isPentest()"
+                    [class.text-slate-300]="isPentest()"
+                    [class.hover:bg-white/10]="isPentest()"
+                  >
+                    SE // Platform engineering
+                  </button>
+                  <button
+                    type="button"
+                    (click)="switchMode('PENTEST')"
+                    class="inline-flex h-8 items-center rounded-full px-4 text-[13px] font-medium transition"
+                    [class.bg-red-500]="isPentest()"
+                    [class.text-white]="isPentest()"
+                    [class.hover:bg-red-400]="isPentest()"
+                    [class.border]="!isPentest()"
+                    [class.border-white/25]="!isPentest()"
+                    [class.text-slate-300]="!isPentest()"
+                    [class.hover:bg-white/10]="!isPentest()"
+                  >
+                    PENTEST // Red team
+                  </button>
                 </div>
               </div>
+            </div>
 
-              <div class="rounded-xl border border-white/10 bg-white/[0.03] p-4 sm:p-5">
-                <p class="text-sm leading-relaxed text-slate-200">
-                  {{ ui.activeModeMeta().heroSummary[lang()] }}
-                </p>
+            <!-- Ringkasan -->
+            <div class="mt-9 grid gap-3 border-t border-white/10 py-6 md:grid-cols-[150px_minmax(0,1fr)] md:gap-8">
+              <p class="font-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-slate-500 md:pt-1">
+                {{ lang() === 'id' ? 'Ringkasan' : 'Summary' }}
+              </p>
+              <p class="max-w-3xl text-[15px] leading-7 text-slate-200">
+                {{ ui.activeModeMeta().heroSummary[lang()] }}
+              </p>
+            </div>
+
+            <!-- Sekilas -->
+            <div class="grid gap-3 border-t border-white/10 py-6 md:grid-cols-[150px_minmax(0,1fr)] md:gap-8">
+              <p class="font-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-slate-500 md:pt-1">
+                {{ lang() === 'id' ? 'Sekilas' : 'At a glance' }}
+              </p>
+              <div class="grid gap-6 sm:grid-cols-3 sm:gap-8">
+                <div>
+                  <p class="text-[13px] text-slate-400">
+                    {{ lang() === 'id' ? 'Pengalaman' : 'Experience' }}
+                  </p>
+                  <p class="mt-2 text-xl font-bold tracking-tight text-white sm:text-2xl">~4 {{ lang() === 'id' ? 'tahun' : 'years' }}</p>
+                  <p class="mt-1 text-sm text-slate-400">Backend &amp; Security</p>
+                </div>
+                <div>
+                  <p class="text-[13px] text-slate-400">
+                    {{ lang() === 'id' ? 'Infrastruktur' : 'Infrastructure' }}
+                  </p>
+                  <p class="mt-2 text-xl font-bold tracking-tight text-white sm:text-2xl">40+ {{ lang() === 'id' ? 'server' : 'servers' }}</p>
+                  <p class="mt-1 text-sm text-slate-400">Wazuh SIEM + Suricata</p>
+                </div>
+                <div>
+                  <p class="text-[13px] text-slate-400">
+                    {{ lang() === 'id' ? 'Pendidikan' : 'Education' }}
+                  </p>
+                  <p class="mt-2 text-xl font-bold tracking-tight text-white sm:text-2xl">{{ education.degree[lang()] }}</p>
+                  <p class="mt-1 text-sm text-slate-400">{{ education.university }} · {{ education.period }}</p>
+                </div>
               </div>
+            </div>
 
-              <!-- Quick Stats -->
-              <div class="grid gap-3 sm:grid-cols-3">
-                <div class="rounded-xl border border-white/10 bg-slate-900/70 p-4">
-                  <p class="font-mono text-[11px] text-slate-400">EXPERIENCE</p>
-                  <p class="mt-1 text-lg font-bold text-white">~4 Years</p>
-                  <p class="text-xs text-slate-400">Backend &amp; Security</p>
-                </div>
-                <div class="rounded-xl border border-white/10 bg-slate-900/70 p-4">
-                  <p class="font-mono text-[11px] text-slate-400">INFRASTRUCTURE</p>
-                  <p class="mt-1 text-lg font-bold text-white">40+ Servers</p>
-                  <p class="text-xs text-slate-400">Wazuh SIEM + Suricata</p>
-                </div>
-                <div class="rounded-xl border border-white/10 bg-slate-900/70 p-4">
-                  <p class="font-mono text-[11px] text-slate-400">EDUCATION</p>
-                  <p class="mt-1 text-sm font-bold text-white">{{ education.degree[lang()] }}</p>
-                  <p class="text-xs text-slate-400">{{ education.university }} ({{ education.period }})</p>
-                </div>
-              </div>
-
-              <!-- CVs -->
-              <div>
-                <h4 class="mb-3 font-mono text-xs font-semibold tracking-wider text-slate-400 uppercase">
-                  {{ lang() === 'id' ? 'Unduh Dokumen CV' : 'Download Resumes' }}
-                </h4>
-                <div class="grid gap-3 sm:grid-cols-3">
-                  @for (cv of info.cvs; track cv.url) {
-                    <a
-                      [href]="cv.url"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      class="group rounded-xl border border-white/10 bg-slate-900/60 p-4 transition hover:-translate-y-0.5"
-                      [class.hover:border-cyan-400/60]="!isPentest()"
-                      [class.hover:border-red-400/60]="isPentest()"
-                    >
-                      <p
-                        class="text-sm font-bold text-white transition"
-                        [class.group-hover:text-cyan-300]="!isPentest()"
-                        [class.group-hover:text-red-300]="isPentest()"
-                      >
-                        {{ cv.title[lang()] }} &nearr;
-                      </p>
-                      <p class="mt-1 text-xs leading-relaxed text-slate-400">
-                        {{ cv.description[lang()] }}
-                      </p>
-                    </a>
-                  }
-                </div>
+            <!-- Unduh CV -->
+            <div class="grid gap-3 border-t border-white/10 py-6 md:grid-cols-[150px_minmax(0,1fr)] md:gap-8">
+              <p class="font-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-slate-500 md:pt-1">
+                {{ lang() === 'id' ? 'Unduh CV' : 'Download CV' }}
+              </p>
+              <div class="grid gap-6 sm:grid-cols-3 sm:gap-8">
+                @for (cv of info.cvs; track cv.url) {
+                  <a
+                    [href]="cv.url"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="group block"
+                  >
+                    <div class="flex items-center justify-between gap-2">
+                      <span class="text-[15px] font-semibold leading-snug text-white underline-offset-4 group-hover:underline">
+                        {{ cv.title[lang()] }}
+                      </span>
+                      <svg
+                        width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"
+                        class="flex-none transition group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
+                        [class.text-cyan-400]="!isPentest()"
+                        [class.text-red-400]="isPentest()"
+                      ><path d="M7 17L17 7M8 7h9v9"/></svg>
+                    </div>
+                    <p class="mt-1.5 text-sm leading-5 text-slate-400">
+                      {{ cv.description[lang()] }}
+                    </p>
+                  </a>
+                }
               </div>
             </div>
           }
 
-          <!-- ==================== 02. EXPERIENCE ==================== -->
+          <!-- ==================== 02. EXPERIENCE — editorial timeline ==================== -->
           @case ('experience') {
-            <div class="space-y-4">
-              <div class="flex flex-wrap items-center justify-between gap-2">
-                <p class="text-xs text-slate-400">
-                  {{
-                    showAllExperiences()
-                      ? (lang() === 'id' ? 'Menampilkan seluruh riwayat kerja' : 'Showing all roles')
-                      : (lang() === 'id' ? 'Difilter untuk mode ' + ui.portfolioMode() : 'Filtered for ' + ui.portfolioMode() + ' mode')
-                  }}
+            <div class="grid gap-3 md:grid-cols-[150px_minmax(0,1fr)] md:gap-8">
+              <div>
+                <p class="font-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-slate-500">
+                  {{ lang() === 'id' ? 'Pengalaman' : 'Experience' }}
                 </p>
                 <button
                   type="button"
                   (click)="showAllExperiences.update((v) => !v)"
-                  class="rounded-lg border border-white/15 bg-white/5 px-3 py-1 font-mono text-xs text-slate-300 transition hover:bg-white/10"
+                  class="mt-4 rounded-lg border border-white/15 bg-white/5 px-3 py-1.5 font-mono text-[11px] text-slate-300 transition hover:bg-white/10"
                 >
                   {{
                     showAllExperiences()
@@ -228,19 +235,21 @@
                       : (lang() === 'id' ? 'Tampilkan Semua' : 'Show All')
                   }}
                 </button>
+                <p class="mt-3 font-mono text-[11px] text-slate-500">
+                  {{
+                    showAllExperiences()
+                      ? (lang() === 'id' ? 'semua riwayat' : 'all roles')
+                      : (lang() === 'id' ? 'mode ' + ui.portfolioMode() : ui.portfolioMode() + ' mode')
+                  }}
+                </p>
               </div>
 
-              <div class="space-y-4">
+              <div>
                 @for (exp of filteredExperiences(); track exp.id) {
-                  <div
-                    class="rounded-xl border border-white/10 bg-slate-900/65 p-5"
-                    [class.border-l-4]="true"
-                    [class.border-l-cyan-400]="!isPentest()"
-                    [class.border-l-red-500]="isPentest()"
-                  >
-                    <div class="flex flex-wrap items-start justify-between gap-2">
+                  <div class="py-5 first:pt-0 last:pb-0 [&:not(:first-child)]:border-t [&:not(:first-child)]:border-white/10">
+                    <div class="flex flex-wrap items-baseline justify-between gap-2">
                       <div>
-                        <h3 class="text-lg font-bold text-white">{{ exp.role }}</h3>
+                        <h3 class="text-lg font-bold tracking-tight text-white">{{ exp.role }}</h3>
                         <p
                           class="text-sm font-semibold"
                           [class.text-cyan-400]="!isPentest()"
@@ -249,16 +258,14 @@
                           {{ exp.company }}
                         </p>
                       </div>
-                      <span class="rounded-md border border-white/10 bg-white/5 px-2.5 py-1 font-mono text-xs text-slate-300">
-                        {{ exp.period }}
-                      </span>
+                      <span class="font-mono text-xs text-slate-400">{{ exp.period }}</span>
                     </div>
 
-                    <ul class="mt-4 space-y-2 text-sm text-slate-300">
+                    <ul class="mt-3.5 space-y-2 text-sm text-slate-300">
                       @for (item of exp.highlights; track $index) {
                         <li class="flex items-start gap-2.5">
                           <span
-                            class="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full"
+                            class="mt-[7px] h-1 w-1 flex-none rotate-45"
                             [class.bg-cyan-400]="!isPentest()"
                             [class.bg-red-400]="isPentest()"
                           ></span>
@@ -272,54 +279,54 @@
             </div>
           }
 
-          <!-- ==================== 03. PROJECTS ==================== -->
+          <!-- ==================== 03. PROJECTS — editorial grid ==================== -->
           @case ('projects') {
-            <div class="space-y-4">
-              <div class="flex flex-wrap gap-2">
-                @for (cat of ['ALL', 'Security', 'Backend', 'Observability']; track cat) {
-                  <button
-                    type="button"
-                    (click)="projectCategory.set($any(cat))"
-                    class="rounded-lg border px-3 py-1 font-mono text-xs font-semibold transition"
-                    [class.border-cyan-400]="projectCategory() === cat && !isPentest()"
-                    [class.bg-cyan-500/20]="projectCategory() === cat && !isPentest()"
-                    [class.text-cyan-200]="projectCategory() === cat && !isPentest()"
-                    [class.border-red-500]="projectCategory() === cat && isPentest()"
-                    [class.bg-red-500/20]="projectCategory() === cat && isPentest()"
-                    [class.text-red-200]="projectCategory() === cat && isPentest()"
-                    [class.border-white/15]="projectCategory() !== cat"
-                    [class.bg-white/5]="projectCategory() !== cat"
-                    [class.text-slate-400]="projectCategory() !== cat"
-                  >
-                    {{ cat }}
-                  </button>
-                }
+            <div class="grid gap-3 md:grid-cols-[150px_minmax(0,1fr)] md:gap-8">
+              <div>
+                <p class="font-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-slate-500">
+                  {{ lang() === 'id' ? 'Proyek' : 'Projects' }}
+                </p>
+                <div class="mt-4 flex flex-wrap gap-2 md:flex-col md:items-start">
+                  @for (cat of ['ALL', 'Security', 'Backend', 'Observability']; track cat) {
+                    <button
+                      type="button"
+                      (click)="projectCategory.set($any(cat))"
+                      class="rounded-full border px-3 py-1 font-mono text-[11px] font-semibold transition"
+                      [class.border-cyan-400]="projectCategory() === cat && !isPentest()"
+                      [class.bg-cyan-400]="projectCategory() === cat && !isPentest()"
+                      [class.text-slate-950]="projectCategory() === cat && !isPentest()"
+                      [class.border-red-500]="projectCategory() === cat && isPentest()"
+                      [class.bg-red-500]="projectCategory() === cat && isPentest()"
+                      [class.text-white]="projectCategory() === cat && isPentest()"
+                      [class.border-white/25]="projectCategory() !== cat"
+                      [class.text-slate-400]="projectCategory() !== cat"
+                      [class.hover:bg-white/10]="projectCategory() !== cat"
+                    >
+                      {{ cat }}
+                    </button>
+                  }
+                </div>
               </div>
 
-              <div class="grid gap-4 md:grid-cols-2">
+              <div class="grid gap-x-8 md:grid-cols-2">
                 @for (proj of filteredProjects(); track proj.id) {
-                  <div class="flex flex-col justify-between rounded-xl border border-white/10 bg-slate-900/70 p-5">
-                    <div>
-                      <div class="mb-2 flex items-center justify-between gap-2">
-                        <span
-                          class="rounded px-2 py-0.5 font-mono text-[11px] font-semibold"
-                          [class.bg-cyan-500/15]="!isPentest()"
-                          [class.text-cyan-300]="!isPentest()"
-                          [class.bg-red-500/15]="isPentest()"
-                          [class.text-red-300]="isPentest()"
-                        >
-                          {{ proj.category }}
-                        </span>
-                      </div>
-                      <h3 class="text-base font-bold text-white">{{ proj.title }}</h3>
-                      <p class="mt-2 text-sm leading-relaxed text-slate-300">
-                        {{ proj.description[lang()] }}
-                      </p>
-                    </div>
-
-                    <div class="mt-4 flex flex-wrap gap-1.5">
+                  <div class="flex flex-col py-4 first:pt-0 [&:not(:nth-child(-n+2))]:border-t [&:not(:nth-child(-n+2))]:border-white/10 max-md:[&:not(:first-child)]:border-t">
+                    <span
+                      class="self-start rounded px-2 py-0.5 font-mono text-[11px] font-semibold"
+                      [class.bg-cyan-500/15]="!isPentest()"
+                      [class.text-cyan-300]="!isPentest()"
+                      [class.bg-red-500/15]="isPentest()"
+                      [class.text-red-300]="isPentest()"
+                    >
+                      {{ proj.category }}
+                    </span>
+                    <h3 class="mt-2 text-base font-bold tracking-tight text-white">{{ proj.title }}</h3>
+                    <p class="mt-1.5 text-sm leading-6 text-slate-300">
+                      {{ proj.description[lang()] }}
+                    </p>
+                    <div class="mt-3 flex flex-wrap gap-1.5">
                       @for (tech of proj.technologies; track tech) {
-                        <span class="rounded-md border border-white/10 bg-white/[0.04] px-2 py-0.5 font-mono text-[11px] text-slate-300">
+                        <span class="rounded-full border border-white/15 px-2.5 py-0.5 font-mono text-[11px] text-slate-400">
                           {{ tech }}
                         </span>
                       }
@@ -330,21 +337,17 @@
             </div>
           }
 
-          <!-- ==================== 04. SKILLS ==================== -->
+          <!-- ==================== 04. SKILLS — editorial arsenal ==================== -->
           @case ('skills') {
-            <div class="space-y-4">
-              <div class="flex flex-wrap items-center justify-between gap-2">
-                <p class="text-xs text-slate-400">
-                  {{
-                    showAllSkills()
-                      ? (lang() === 'id' ? 'Menampilkan seluruh kategori keahlian' : 'Showing all skill categories')
-                      : (lang() === 'id' ? 'Keahlian utama untuk mode ' + ui.portfolioMode() : 'Core arsenal for ' + ui.portfolioMode() + ' mode')
-                  }}
+            <div class="grid gap-3 md:grid-cols-[150px_minmax(0,1fr)] md:gap-8">
+              <div>
+                <p class="font-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-slate-500">
+                  {{ lang() === 'id' ? 'Keahlian' : 'Skills' }}
                 </p>
                 <button
                   type="button"
                   (click)="showAllSkills.update((v) => !v)"
-                  class="rounded-lg border border-white/15 bg-white/5 px-3 py-1 font-mono text-xs text-slate-300 transition hover:bg-white/10"
+                  class="mt-4 rounded-lg border border-white/15 bg-white/5 px-3 py-1.5 font-mono text-[11px] text-slate-300 transition hover:bg-white/10"
                 >
                   {{
                     showAllSkills()
@@ -352,22 +355,29 @@
                       : (lang() === 'id' ? 'Tampilkan Semua' : 'Show All')
                   }}
                 </button>
+                <p class="mt-3 font-mono text-[11px] text-slate-500">
+                  {{
+                    showAllSkills()
+                      ? (lang() === 'id' ? 'semua kategori' : 'all categories')
+                      : (lang() === 'id' ? 'mode ' + ui.portfolioMode() : ui.portfolioMode() + ' mode')
+                  }}
+                </p>
               </div>
 
-              <div class="grid gap-4 sm:grid-cols-2">
+              <div>
                 @for (cat of filteredSkills(); track cat.category.en) {
-                  <div class="rounded-xl border border-white/10 bg-slate-900/70 p-4">
+                  <div class="py-5 first:pt-0 last:pb-0 [&:not(:first-child)]:border-t [&:not(:first-child)]:border-white/10">
                     <h3
-                      class="mb-3 font-mono text-xs font-bold tracking-wider uppercase"
+                      class="font-mono text-xs font-bold uppercase tracking-[0.18em]"
                       [class.text-cyan-400]="!isPentest()"
                       [class.text-red-400]="isPentest()"
                     >
                       {{ cat.category[lang()] }}
                     </h3>
-                    <div class="flex flex-wrap gap-2">
+                    <div class="mt-3 flex flex-wrap gap-2">
                       @for (skill of cat.skills; track skill) {
                         <span
-                          class="rounded-lg border px-3 py-1 text-xs font-medium text-slate-100"
+                          class="rounded-full border px-3 py-1 text-[13px] font-medium text-slate-100"
                           [class.border-cyan-400/25]="!isPentest()"
                           [class.bg-cyan-500/10]="!isPentest()"
                           [class.border-red-400/25]="isPentest()"
@@ -383,181 +393,181 @@
             </div>
           }
 
-          <!-- ==================== 05. CERTIFICATIONS ==================== -->
+          <!-- ==================== 05. CERTIFICATIONS — editorial credentials ==================== -->
           @case ('certs') {
-            <div class="space-y-5">
-              <div class="grid gap-4 md:grid-cols-2">
+            <div class="grid gap-3 md:grid-cols-[150px_minmax(0,1fr)] md:gap-8">
+              <p class="font-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-slate-500 md:pt-1">
+                {{ lang() === 'id' ? 'Sertifikasi' : 'Certifications' }}
+              </p>
+              <div class="grid gap-x-8 gap-y-5 md:grid-cols-2">
                 @for (cert of sortedCerts(); track cert.id) {
                   <a
                     [href]="cert.link || '#'"
                     target="_blank"
                     rel="noopener noreferrer"
-                    class="group flex flex-col justify-between rounded-xl border border-white/10 bg-slate-900/70 p-4 transition hover:-translate-y-0.5"
-                    [class.hover:border-cyan-400/50]="!isPentest()"
-                    [class.hover:border-red-400/50]="isPentest()"
+                    class="group block py-1"
                   >
-                    <div>
-                      <p
-                        class="font-mono text-xs font-semibold uppercase"
-                        [class.text-cyan-400]="!isPentest()"
-                        [class.text-red-400]="isPentest()"
-                      >
-                        {{ cert.issuer }}
-                      </p>
-                      <h3 class="mt-1 text-sm font-bold leading-snug text-white group-hover:underline">
+                    <p
+                      class="font-mono text-[11px] font-semibold uppercase tracking-wider"
+                      [class.text-cyan-400]="!isPentest()"
+                      [class.text-red-400]="isPentest()"
+                    >
+                      {{ cert.issuer }}
+                    </p>
+                    <div class="mt-1 flex items-start justify-between gap-2">
+                      <h3 class="text-[15px] font-semibold leading-snug text-white underline-offset-4 group-hover:underline">
                         {{ cert.title }}
                       </h3>
+                      <svg
+                        width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"
+                        class="mt-0.5 flex-none opacity-60 transition group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:opacity-100"
+                        [class.text-cyan-400]="!isPentest()"
+                        [class.text-red-400]="isPentest()"
+                      ><path d="M7 17L17 7M8 7h9v9"/></svg>
                     </div>
-                    <p class="mt-3 font-mono text-[11px] text-slate-400">
-                      {{ lang() === 'id' ? 'Verifikasi Kredensial' : 'Verify Credential' }} &nearr;
+                    <p class="mt-1 font-mono text-[11px] text-slate-500">
+                      {{ lang() === 'id' ? 'Verifikasi kredensial' : 'Verify credential' }}
                     </p>
                   </a>
                 }
               </div>
+            </div>
 
-              <!-- Education Card -->
-              <div
-                class="rounded-xl border p-5"
-                [class.border-cyan-400/30]="!isPentest()"
-                [class.bg-cyan-500/5]="!isPentest()"
-                [class.border-red-500/30]="isPentest()"
-                [class.bg-red-500/5]="isPentest()"
-              >
-                <p
-                  class="font-mono text-xs font-semibold tracking-wider uppercase"
-                  [class.text-cyan-400]="!isPentest()"
-                  [class.text-red-400]="isPentest()"
-                >
-                  {{ lang() === 'id' ? 'Pendidikan' : 'Education' }} // {{ education.period }}
-                </p>
-                <h3 class="mt-1 text-lg font-bold text-white">{{ education.degree[lang()] }}</h3>
-                <p class="text-sm text-slate-300">{{ education.university }}</p>
+            <!-- Pendidikan -->
+            <div class="mt-2 grid gap-3 border-t border-white/10 py-6 md:grid-cols-[150px_minmax(0,1fr)] md:gap-8">
+              <p class="font-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-slate-500 md:pt-1">
+                {{ lang() === 'id' ? 'Pendidikan' : 'Education' }}
+              </p>
+              <div>
+                <p class="font-mono text-[11px] text-slate-500">{{ education.period }}</p>
+                <h3 class="mt-1.5 text-lg font-bold tracking-tight text-white">{{ education.degree[lang()] }}</h3>
+                <p class="text-sm text-slate-400">{{ education.university }}</p>
               </div>
             </div>
           }
 
-          <!-- ==================== 06. CONTACT ==================== -->
+          <!-- ==================== 06. CONTACT — editorial channels ==================== -->
           @case ('contact') {
-            <div class="grid gap-6 md:grid-cols-2">
-              <div class="space-y-4">
-                <div class="rounded-xl border border-white/10 bg-slate-900/70 p-5">
-                  <h3 class="mb-4 text-base font-bold text-white">
-                    {{ lang() === 'id' ? 'Kanal Kontak Langsung' : 'Direct Channels' }}
-                  </h3>
+            <div class="grid gap-3 md:grid-cols-[150px_minmax(0,1fr)] md:gap-8">
+              <p class="font-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-slate-500 md:pt-1">
+                {{ lang() === 'id' ? 'Kontak' : 'Contact' }}
+              </p>
 
-                  <div class="space-y-3 text-sm">
-                    <div class="flex items-center justify-between gap-2 rounded-lg border border-white/10 bg-white/[0.03] px-3 py-2.5">
-                      <div>
-                        <p class="font-mono text-[10px] text-slate-400">EMAIL</p>
-                        <a [href]="'mailto:' + info.email" class="font-medium text-white hover:underline">
-                          {{ info.email }}
-                        </a>
-                      </div>
-                      <button
-                        type="button"
-                        (click)="copyText(info.email, 'email')"
-                        class="rounded border border-white/15 px-2 py-1 font-mono text-[11px] text-slate-300 hover:bg-white/10"
-                      >
-                        {{ copiedField() === 'email' ? 'Copied!' : 'Copy' }}
-                      </button>
+              <div class="grid gap-8 lg:grid-cols-2">
+                <!-- Direct channels -->
+                <div class="space-y-3">
+                  <div class="flex items-center justify-between gap-2 border-b border-white/10 pb-3">
+                    <div class="min-w-0">
+                      <p class="font-mono text-[10px] uppercase tracking-[0.2em] text-slate-500">Email</p>
+                      <a [href]="'mailto:' + info.email" class="mt-0.5 block truncate font-medium text-white underline-offset-4 hover:underline">
+                        {{ info.email }}
+                      </a>
                     </div>
-
-                    <div class="flex items-center justify-between gap-2 rounded-lg border border-white/10 bg-white/[0.03] px-3 py-2.5">
-                      <div>
-                        <p class="font-mono text-[10px] text-slate-400">PHONE / WHATSAPP</p>
-                        <a [href]="'tel:' + info.phone" class="font-medium text-white hover:underline">
-                          {{ info.phone }}
-                        </a>
-                      </div>
-                      <button
-                        type="button"
-                        (click)="copyText(info.phone, 'phone')"
-                        class="rounded border border-white/15 px-2 py-1 font-mono text-[11px] text-slate-300 hover:bg-white/10"
-                      >
-                        {{ copiedField() === 'phone' ? 'Copied!' : 'Copy' }}
-                      </button>
-                    </div>
-
-                    <div class="rounded-lg border border-white/10 bg-white/[0.03] px-3 py-2.5">
-                      <p class="font-mono text-[10px] text-slate-400">LOCATION</p>
-                      <p class="font-medium text-white">{{ info.location }}</p>
-                    </div>
+                    <button
+                      type="button"
+                      (click)="copyText(info.email, 'email')"
+                      class="flex-none rounded-lg border border-white/15 px-2.5 py-1 font-mono text-[11px] text-slate-300 transition hover:bg-white/10"
+                    >
+                      {{ copiedField() === 'email' ? 'Copied!' : 'Copy' }}
+                    </button>
                   </div>
 
-                  <div class="mt-4 flex flex-wrap gap-2">
+                  <div class="flex items-center justify-between gap-2 border-b border-white/10 pb-3">
+                    <div class="min-w-0">
+                      <p class="font-mono text-[10px] uppercase tracking-[0.2em] text-slate-500">Phone / WhatsApp</p>
+                      <a [href]="'tel:' + info.phone" class="mt-0.5 block truncate font-medium text-white underline-offset-4 hover:underline">
+                        {{ info.phone }}
+                      </a>
+                    </div>
+                    <button
+                      type="button"
+                      (click)="copyText(info.phone, 'phone')"
+                      class="flex-none rounded-lg border border-white/15 px-2.5 py-1 font-mono text-[11px] text-slate-300 transition hover:bg-white/10"
+                    >
+                      {{ copiedField() === 'phone' ? 'Copied!' : 'Copy' }}
+                    </button>
+                  </div>
+
+                  <div class="border-b border-white/10 pb-3">
+                    <p class="font-mono text-[10px] uppercase tracking-[0.2em] text-slate-500">Location</p>
+                    <p class="mt-0.5 font-medium text-white">{{ info.location }}</p>
+                  </div>
+
+                  <div class="flex flex-wrap gap-2 pt-1">
                     @for (soc of socials; track soc.name) {
                       <a
                         [href]="soc.url"
                         target="_blank"
                         rel="noopener noreferrer"
-                        class="rounded-lg border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-semibold text-slate-200 transition hover:bg-white/10"
+                        class="rounded-full border border-white/25 px-3.5 py-1.5 text-xs font-medium text-slate-200 transition hover:bg-white/10"
                       >
-                        {{ soc.name }} ({{ soc.handle }}) &nearr;
+                        {{ soc.name }} · {{ soc.handle }}
                       </a>
                     }
                   </div>
                 </div>
+
+                <!-- Quick email form -->
+                <form (submit)="submitMailto($event)" class="flex flex-col">
+                  <div class="space-y-3.5">
+                    <div>
+                      <label for="contact-name" class="mb-1 block font-mono text-[10px] uppercase tracking-[0.2em] text-slate-500">
+                        {{ lang() === 'id' ? 'Nama' : 'Name' }}
+                      </label>
+                      <input
+                        id="contact-name"
+                        type="text"
+                        name="name"
+                        required
+                        [ngModel]="contactName()"
+                        (ngModelChange)="contactName.set($event)"
+                        [placeholder]="lang() === 'id' ? 'Nama Anda' : 'Your name'"
+                        class="w-full rounded-lg border border-white/15 bg-slate-950/80 px-3 py-2 text-sm text-white outline-none transition focus:border-white/40"
+                      />
+                    </div>
+                    <div>
+                      <label for="contact-email" class="mb-1 block font-mono text-[10px] uppercase tracking-[0.2em] text-slate-500">Email</label>
+                      <input
+                        id="contact-email"
+                        type="email"
+                        name="email"
+                        required
+                        [ngModel]="contactEmail()"
+                        (ngModelChange)="contactEmail.set($event)"
+                        placeholder="you@company.com"
+                        class="w-full rounded-lg border border-white/15 bg-slate-950/80 px-3 py-2 text-sm text-white outline-none transition focus:border-white/40"
+                      />
+                    </div>
+                    <div>
+                      <label for="contact-message" class="mb-1 block font-mono text-[10px] uppercase tracking-[0.2em] text-slate-500">Message</label>
+                      <textarea
+                        id="contact-message"
+                        name="message"
+                        rows="3"
+                        required
+                        [ngModel]="contactMessage()"
+                        (ngModelChange)="contactMessage.set($event)"
+                        [placeholder]="lang() === 'id' ? 'Ceritakan kebutuhan atau kolaborasi Anda...' : 'Tell me about your project or opportunity...'"
+                        class="w-full rounded-lg border border-white/15 bg-slate-950/80 px-3 py-2 text-sm text-white outline-none transition focus:border-white/40"
+                      ></textarea>
+                    </div>
+                  </div>
+
+                  <button
+                    type="submit"
+                    class="mt-4 flex w-full items-center justify-center gap-2 rounded-lg py-2.5 text-sm font-bold transition"
+                    [class.bg-cyan-400]="!isPentest()"
+                    [class.text-slate-950]="!isPentest()"
+                    [class.hover:bg-cyan-300]="!isPentest()"
+                    [class.bg-red-500]="isPentest()"
+                    [class.text-white]="isPentest()"
+                    [class.hover:bg-red-400]="isPentest()"
+                  >
+                    {{ lang() === 'id' ? 'Buka di Aplikasi Email' : 'Open in Email Client' }}
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+                  </button>
+                </form>
               </div>
-
-              <!-- Quick Email Form -->
-              <form
-                (submit)="submitMailto($event)"
-                class="flex flex-col justify-between rounded-xl border border-white/10 bg-slate-900/70 p-5"
-              >
-                <div class="space-y-3">
-                  <h3 class="text-base font-bold text-white">
-                    {{ lang() === 'id' ? 'Kirim Pesan Cepat' : 'Send a Quick Message' }}
-                  </h3>
-                  <div>
-                    <label class="mb-1 block font-mono text-[11px] text-slate-400">NAME</label>
-                    <input
-                      type="text"
-                      name="name"
-                      required
-                      [ngModel]="contactName()"
-                      (ngModelChange)="contactName.set($event)"
-                      [placeholder]="lang() === 'id' ? 'Nama Anda' : 'Your name'"
-                      class="w-full rounded-lg border border-white/15 bg-slate-950/80 px-3 py-2 text-sm text-white outline-none focus:border-cyan-400"
-                    />
-                  </div>
-                  <div>
-                    <label class="mb-1 block font-mono text-[11px] text-slate-400">EMAIL</label>
-                    <input
-                      type="email"
-                      name="email"
-                      required
-                      [ngModel]="contactEmail()"
-                      (ngModelChange)="contactEmail.set($event)"
-                      placeholder="you@company.com"
-                      class="w-full rounded-lg border border-white/15 bg-slate-950/80 px-3 py-2 text-sm text-white outline-none focus:border-cyan-400"
-                    />
-                  </div>
-                  <div>
-                    <label class="mb-1 block font-mono text-[11px] text-slate-400">MESSAGE</label>
-                    <textarea
-                      name="message"
-                      rows="3"
-                      required
-                      [ngModel]="contactMessage()"
-                      (ngModelChange)="contactMessage.set($event)"
-                      [placeholder]="lang() === 'id' ? 'Ceritakan kebutuhan atau kolaborasi Anda...' : 'Tell me about your project or opportunity...'"
-                      class="w-full rounded-lg border border-white/15 bg-slate-950/80 px-3 py-2 text-sm text-white outline-none focus:border-cyan-400"
-                    ></textarea>
-                  </div>
-                </div>
-
-                <button
-                  type="submit"
-                  class="mt-4 w-full rounded-lg py-2.5 text-sm font-bold text-slate-950 transition"
-                  [class.bg-cyan-400]="!isPentest()"
-                  [class.hover:bg-cyan-300]="!isPentest()"
-                  [class.bg-red-500]="isPentest()"
-                  [class.text-white]="isPentest()"
-                  [class.hover:bg-red-400]="isPentest()"
-                >
-                  {{ lang() === 'id' ? 'Buka di Aplikasi Email' : 'Open in Email Client' }} &rarr;
-                </button>
-              </form>
             </div>
           }
         }

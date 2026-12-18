@@ -29,6 +29,8 @@ export interface PersonalInfo {
   linkedin: string;
   medium: string;
   photo: string;
+  /** Square head-and-shoulders crop for the small HUD identity badge. */
+  badgePhoto: string;
   logo: string;
   cvs: CVDocument[];
 }
@@ -129,6 +131,7 @@ export const PERSONAL_INFO: PersonalInfo = {
   linkedin: 'https://linkedin.com/in/imam-al-arisyi',
   medium: 'https://medium.com/@arisarisyi',
   photo: '/me.jpeg',
+  badgePhoto: '/badge-photo.jpg',
   logo: '/logo1.png',
   cvs: [
     {

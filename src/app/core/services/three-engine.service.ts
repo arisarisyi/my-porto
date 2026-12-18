@@ -2,6 +2,7 @@ import { DestroyRef, Injectable, NgZone, inject } from '@angular/core';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
 import {
   CHARACTER_MESH_NAME,
   HOME_TARGET_POSITION,
@@ -44,6 +45,16 @@ export class ThreeEngineService {
   private readonly raycaster = new THREE.Raycaster();
   private readonly pointer = new THREE.Vector2();
 
+  // --- Cursor parallax (idle sway toward the cursor) --------------------
+  private readonly parallaxPointer = { x: 0, y: 0 }; // raw cursor target, -1..1
+  private readonly parallaxSmooth = { x: 0, y: 0 }; // frame-rate independent eased value
+  private readonly parallaxRight = new THREE.Vector3();
+  private readonly parallaxUp = new THREE.Vector3();
+  private readonly parallaxLook = new THREE.Vector3();
+  private parallaxDragging = false;
+  /** Disabled entirely under prefers-reduced-motion. */
+  private parallaxAllowed = true;
+
   private readonly screenMeshes = new Map<string, THREE.Mesh>();
   private readonly panelBundles: PanelBundle[] = [];
   private characterMeshes: THREE.Mesh[] = [];
@@ -75,6 +86,12 @@ export class ThreeEngineService {
   private accentMaterials: THREE.MeshStandardMaterial[] = [];
   private accentBasicMaterials: THREE.MeshBasicMaterial[] = [];
   private ledMaterials: THREE.MeshStandardMaterial[] = [];
+
+  /** Entry door (built by buildEntryDoor; animated by CameraTourService). */
+  readonly doorPanels: THREE.Mesh[] = [];
+  doorLampMat: THREE.MeshStandardMaterial | null = null;
+  /** Z position of the entry doorway — shared with the intro choreography. */
+  readonly doorZ = 15;
 
   private ambientLight: THREE.AmbientLight | null = null;
   private hemiLight: THREE.HemisphereLight | null = null;
@@ -143,7 +160,7 @@ export class ThreeEngineService {
       alpha: false,
       powerPreference: 'high-performance',
     });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.75));
     this.renderer.setSize(width, height, false);
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.08;
@@ -166,18 +183,46 @@ export class ThreeEngineService {
       TWO: THREE.TOUCH.DOLLY_PAN,
     };
 
-    this.buildLights();
-    this.buildArchitecturalShell();
-    this.buildSlattedDomeCeiling();
-    this.buildPanoramicVideoWall();
-    this.buildCenterCharacterPlatform();
-    this.buildSideHardwareBays();
+    // While the user drags, hand the view fully to OrbitControls — the
+    // parallax sway steps aside and eases back in on release.
+    this.controls.addEventListener('start', () => {
+      this.parallaxDragging = true;
+    });
+    this.controls.addEventListener('end', () => {
+      this.parallaxDragging = false;
+    });
 
-    this.setTheme(this.currentDark);
-    this.applyModeColors(this.currentMode);
+    // Respect users who opted out of non-essential motion.
+    if (typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      this.parallaxAllowed = false;
+    }
+
+    // Build the room in small scheduled steps (each well under 50 ms) so no
+    // single long task blocks the main thread during page load.
+    const buildSteps: (() => void)[] = [
+      () => this.buildLights(),
+      () => this.buildEntryDoor(),
+      () => this.buildArchitecturalShell(),
+      () => this.buildSlattedDomeCeiling(),
+      () => this.buildPanoramicVideoWall(),
+      () => this.buildCenterCharacterPlatform(),
+      () => this.buildSideHardwareBays(),
+      () => {
+        this.setTheme(this.currentDark);
+        this.applyModeColors(this.currentMode);
+      },
+    ];
 
     this.zone.runOutsideAngular(() => {
       this.startRenderLoop();
+
+      const runNextStep = (index: number): void => {
+        if (index >= buildSteps.length || !this.scene) return;
+        buildSteps[index]();
+        setTimeout(() => runNextStep(index + 1), 0);
+      };
+      setTimeout(() => runNextStep(0), 0);
+
       this.resizeHandler = () => this.handleResize();
       window.addEventListener('resize', this.resizeHandler);
     });
@@ -325,6 +370,8 @@ export class ThreeEngineService {
     this.camera = null;
 
     this.screenMeshes.clear();
+    this.doorPanels.length = 0;
+    this.doorLampMat = null;
     this.panelBundles.length = 0;
     this.characterMeshes = [];
     this.characterRoot = null;
@@ -840,13 +887,22 @@ export class ThreeEngineService {
     shadow.position.y = 0.172;
     stageGroup.add(shadow);
 
-    // Load real 3D character model (/me.glb) centered on the bundaran facing +Z (toward user)
+    // Load real 3D character model (/me.glb) centered on the bundaran facing +Z (toward user).
+    // Deferred until after the first frames render so the room paints instantly and the
+    // model download never competes with app bootstrap on slow connections.
     this.characterRoot = new THREE.Group();
     stageGroup.add(this.characterRoot);
 
     const gltfLoader = new GLTFLoader();
-    gltfLoader.load(
-      '/me.glb',
+    // me.glb is Draco-compressed + WebP-textured — register the Draco decoder.
+    const dracoLoader = new DRACOLoader();
+    dracoLoader.setDecoderPath('https://www.gstatic.com/draco/versioned/decoders/1.5.7/');
+    gltfLoader.setDRACOLoader(dracoLoader);
+
+    const loadCharacter = (): void => {
+      if (!this.scene) return; // engine disposed before the deferred load ran
+      gltfLoader.load(
+        '/me.glb',
       (gltf) => {
         if (!this.scene || !this.characterRoot) return;
         const model = gltf.scene;
@@ -893,12 +949,28 @@ export class ThreeEngineService {
         });
 
         this.characterRoot.add(model);
+        dracoLoader.dispose();
       },
       undefined,
       (err) => {
         console.error('ThreeEngineService: failed to load /me.glb', err);
+        dracoLoader.dispose();
       },
-    );
+      );
+    };
+
+    // Run once the browser is idle (and at worst ~4s later), so the first
+    // paint and the room scene are never blocked by the model download.
+    const idle = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+    };
+    // Grace period keeps the 1.6 MB model download out of the initial
+    // bandwidth window (FCP/LCP race) on slow connections.
+    if (typeof idle.requestIdleCallback === 'function') {
+      idle.requestIdleCallback(() => loadCharacter(), { timeout: 9000 });
+    } else {
+      setTimeout(loadCharacter, 6000);
+    }
 
     this.scene.add(stageGroup);
     this.track(
@@ -912,6 +984,113 @@ export class ThreeEngineService {
       shadowGeo,
       shadowMat,
     );
+  }
+
+  /**
+   * Entry doorway on the +Z side, styled after the hacker boot screen:
+   * dark metal portal, green emissive edge strips, two sliding panels and a
+   * status lamp (red = locked, green = granting access). The intro camera
+   * starts outside it; CameraTourService.slides the panels open.
+   */
+  private buildEntryDoor(): void {
+    if (!this.scene) return;
+
+    const doorZ = this.doorZ;
+    const door = new THREE.Group();
+    door.position.set(0, 0, doorZ);
+    this.scene.add(door);
+
+    const metalMat = new THREE.MeshStandardMaterial({
+      color: 0x1b2434,
+      roughness: 0.55,
+      metalness: 0.7,
+    });
+    const frameMat = new THREE.MeshStandardMaterial({
+      color: 0x243149,
+      roughness: 0.45,
+      metalness: 0.75,
+    });
+    const stripMat = new THREE.MeshStandardMaterial({
+      color: 0x062018,
+      emissive: new THREE.Color(0x00ff9c),
+      emissiveIntensity: 1.4,
+      roughness: 0.4,
+    });
+    const panelMat = new THREE.MeshStandardMaterial({
+      color: 0x2a3b52,
+      roughness: 0.5,
+      metalness: 0.65,
+    });
+    this.track(metalMat, frameMat, stripMat, panelMat);
+
+    // Portal frame: two pillars + header, opening ~3.4 wide x 3.6 high.
+    const pillarGeo = new THREE.BoxGeometry(0.5, 3.8, 0.7);
+    const headerGeo = new THREE.BoxGeometry(4.4, 0.5, 0.7);
+    const stripGeo = new THREE.BoxGeometry(0.07, 3.4, 0.16);
+    this.track(pillarGeo, headerGeo, stripGeo);
+
+    const pillarL = new THREE.Mesh(pillarGeo, frameMat);
+    pillarL.position.set(-1.95, 1.9, 0);
+    const pillarR = new THREE.Mesh(pillarGeo, frameMat);
+    pillarR.position.set(1.95, 1.9, 0);
+    const header = new THREE.Mesh(headerGeo, frameMat);
+    header.position.set(0, 3.85, 0);
+    door.add(pillarL, pillarR, header);
+
+    // Green edge strips on the inner faces of both pillars.
+    const stripL = new THREE.Mesh(stripGeo, stripMat);
+    stripL.position.set(-1.68, 1.8, 0);
+    const stripR = new THREE.Mesh(stripGeo, stripMat);
+    stripR.position.set(1.68, 1.8, 0);
+    door.add(stripL, stripR);
+
+    // Threshold plate connecting the door to the room floor.
+    const thresholdGeo = new THREE.BoxGeometry(4.4, 0.06, 1.4);
+    const threshold = new THREE.Mesh(thresholdGeo, metalMat);
+    threshold.position.set(0, 0.03, -0.35);
+    door.add(threshold);
+    this.track(thresholdGeo);
+
+    // Two sliding panels. userData stores the closed/open X stops for GSAP.
+    const panelGeo = new THREE.BoxGeometry(1.72, 3.6, 0.14);
+    this.track(panelGeo);
+    const closedX = 0.86;
+    const openX = 2.7;
+
+    [-1, 1].forEach((side) => {
+      const panel = new THREE.Mesh(panelGeo, panelMat);
+      panel.position.set(side * closedX, 1.8, 0);
+      panel.userData['closedX'] = side * closedX;
+      panel.userData['openX'] = side * openX;
+      door.add(panel);
+      this.doorPanels.push(panel);
+
+      // Dark inset window with a thin green scan strip on each panel.
+      const windowGeo = new THREE.BoxGeometry(1.1, 0.5, 0.02);
+      const windowMat = new THREE.MeshStandardMaterial({
+        color: 0x0a1220,
+        roughness: 0.3,
+        metalness: 0.4,
+      });
+      const win = new THREE.Mesh(windowGeo, windowMat);
+      win.position.set(0, 0.9, 0.08);
+      panel.add(win);
+      this.track(windowGeo, windowMat);
+    });
+
+    // Status lamp above the doorway: red while locked, green on access.
+    const lampMat = new THREE.MeshStandardMaterial({
+      color: 0x140508,
+      emissive: new THREE.Color(0xff3344),
+      emissiveIntensity: 1.6,
+      roughness: 0.4,
+    });
+    const lampGeo = new THREE.BoxGeometry(0.7, 0.14, 0.2);
+    const lamp = new THREE.Mesh(lampGeo, lampMat);
+    lamp.position.set(0, 3.62, 0.1);
+    door.add(lamp);
+    this.track(lampGeo, lampMat);
+    this.doorLampMat = lampMat;
   }
 
   private buildSideHardwareBays(): void {
@@ -971,6 +1150,50 @@ export class ThreeEngineService {
   // Render Loop & Resize
   // ---------------------------------------------------------------------
 
+  /**
+   * Feeds the normalized cursor position (-1..1) that drives the idle
+   * parallax sway. Called from the canvas pointermove handler; the actual
+   * easing happens in the render loop.
+   */
+  setPointerParallax(clientX: number, clientY: number): void {
+    const w = window.innerWidth || 1;
+    const h = window.innerHeight || 1;
+    this.parallaxPointer.x = (clientX / w) * 2 - 1;
+    this.parallaxPointer.y = (clientY / h) * 2 - 1;
+  }
+
+  /**
+   * Idle cursor parallax: the camera eases its look direction a few degrees
+   * toward the cursor while orbit is at rest. It never touches
+   * `camera.position` (that stays owned by OrbitControls), so a drag for a
+   * deeper rotation never fights the sway. Skipped while dragging, while a
+   * camera animation is playing (controls disabled), and under reduced motion.
+   */
+  private updateParallax(delta: number): void {
+    const camera = this.camera;
+    const controls = this.controls;
+    if (!camera || !controls || !this.parallaxAllowed) return;
+    if (!controls.enabled || this.parallaxDragging) return;
+
+    // Frame-rate independent smoothing toward the raw cursor target.
+    const k = 1 - Math.exp(-delta * 3.2);
+    this.parallaxSmooth.x += (this.parallaxPointer.x - this.parallaxSmooth.x) * k;
+    this.parallaxSmooth.y += (this.parallaxPointer.y - this.parallaxSmooth.y) * k;
+
+    // Amplitude scales with distance so the sway stays gentle when the
+    // camera is zoomed close to a screen during a focused view.
+    const distance = camera.position.distanceTo(controls.target);
+    const amp = Math.min(1, distance / 10);
+
+    this.parallaxRight.set(1, 0, 0).applyQuaternion(camera.quaternion);
+    this.parallaxUp.set(0, 1, 0).applyQuaternion(camera.quaternion);
+    this.parallaxLook
+      .copy(controls.target)
+      .addScaledVector(this.parallaxRight, this.parallaxSmooth.x * 0.75 * amp)
+      .addScaledVector(this.parallaxUp, -this.parallaxSmooth.y * 0.45 * amp);
+    camera.lookAt(this.parallaxLook);
+  }
+
   private startRenderLoop(): void {
     this.startTimeMs = performance.now();
     this.lastTimeMs = this.startTimeMs;
@@ -982,6 +1205,7 @@ export class ThreeEngineService {
       const t = (nowMs - this.startTimeMs) / 1000;
 
       this.controls?.update(delta > 0 ? delta : 1 / 60);
+      this.updateParallax(delta);
 
       if (this.tickerTexture) {
         this.tickerTexture.offset.x = (t * 0.04) % 1;
@@ -1015,7 +1239,7 @@ export class ThreeEngineService {
     this.camera.fov = this.computeResponsiveFov(aspect);
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(width, height, false);
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.75));
   }
 
   private track(...items: { dispose(): void }[]): void {

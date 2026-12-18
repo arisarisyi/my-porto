@@ -122,8 +122,15 @@ export class LoadingScreenComponent {
     this.ui.isMuted.set(false);
     this.audio.requestAutostart();
 
-    this.timers.push(setTimeout(() => this.fading.set(true), 420));
-    this.timers.push(setTimeout(() => this.visible.set(false), 1050));
+    // Start the camera establishing shot + HUD entry while the CRT shutdown
+    // animation clears the boot screen — the reveal feels continuous.
+    this.timers.push(
+      setTimeout(() => {
+        this.ui.sceneRevealed.set(true);
+        this.fading.set(true);
+      }, 420),
+    );
+    this.timers.push(setTimeout(() => this.visible.set(false), 1150));
   }
 
   private scramble(

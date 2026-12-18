@@ -10,8 +10,101 @@
     content="Interactive 3D Portfolio of Imam Al Arisyi — Backend & Platform Engineer and Offensive Security Professional (eJPT)."
   >
   <link rel="icon" type="image/x-icon" href="favicon.ico">
+
+  <!-- Font Awesome via CDN (no npm install). Loaded NON-blocking: the modal
+       that uses these icons lives in a deferred chunk, so the stylesheet
+       streams in during idle time without touching FCP/LCP/TBT. -->
+  <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
+  <link
+    rel="stylesheet"
+    href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css"
+    integrity="sha512-Evv84Mr4kqVGRNSgIGL/F/aIDqQb7xQ2vcrdIwxfjThSH8CSR7PBEakCr51Ck+w+/U6swU2Im1vVX0SVk9ABhg=="
+    crossorigin="anonymous"
+    media="print"
+    onload="this.media='all'"
+  >
+  <noscript>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+  </noscript>
+
+  <style>
+    /* Pre-Angular boot flash: pure HTML/CSS, zero JS. Angular's animated
+       loading screen replaces it once the app renders. */
+    .boot-flash {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: #020409;
+      color: #00ff9c;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+    }
+    .boot-flash::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: repeating-linear-gradient(
+        to bottom, transparent 0 2px, rgba(0, 0, 0, 0.22) 3px 4px);
+    }
+    .boot-term {
+      width: min(92vw, 26rem);
+      border: 1px solid rgba(0, 255, 156, 0.3);
+      border-radius: 8px;
+      background: rgba(0, 0, 0, 0.7);
+      padding: 1.25rem;
+      font-size: 0.75rem;
+    }
+    .boot-name {
+      font-size: 1.35rem;
+      font-weight: 700;
+      letter-spacing: 0.2em;
+      text-shadow: 0 0 12px rgba(0, 255, 156, 0.5);
+      margin: 0 0 0.35rem;
+    }
+    .boot-role {
+      color: rgba(0, 255, 156, 0.6);
+      letter-spacing: 0.15em;
+      margin: 0 0 1rem;
+    }
+    .boot-line { margin: 0 0 0.5rem; }
+    .boot-bar {
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(0, 255, 156, 0.12);
+      overflow: hidden;
+      margin-top: 0.75rem;
+    }
+    .boot-bar i {
+      display: block;
+      height: 100%;
+      width: 40%;
+      background: #00ff9c;
+      box-shadow: 0 0 10px rgba(0, 255, 156, 0.7);
+      animation: boot-sweep 1.1s ease-in-out infinite;
+    }
+    @keyframes boot-sweep {
+      0% { transform: translateX(-100%); }
+      100% { transform: translateX(320%); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .boot-bar i { animation: none; width: 100%; }
+    }
+  </style>
 </head>
 <body>
-  <app-root></app-root>
+  <app-root>
+    <!-- Paints instantly (FCP/LCP) while Angular + the 3D chunk stream in. -->
+    <div class="boot-flash" role="status" aria-label="Loading portfolio">
+      <div class="boot-term">
+        <p class="boot-name">IMAM AL ARISYI</p>
+        <p class="boot-role">BACKEND &amp; PLATFORM ENGINEER // PENTESTER</p>
+        <p class="boot-line">[ OK ] establishing secure channel...</p>
+        <div class="boot-bar"><i></i></div>
+      </div>
+    </div>
+  </app-root>
 </body>
 </html>

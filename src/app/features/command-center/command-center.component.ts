@@ -36,6 +36,10 @@ export class CommandCenterComponent {
 
   private removeListeners: (() => void) | null = null;
   private lastHoveredName: string | null = null;
+  private handledFocusNonce = -1;
+  private handledTourNonce = -1;
+  private handledResetNonce = -1;
+  private introPlayed = false;
 
   constructor() {
     effect(() => {
@@ -44,6 +48,73 @@ export class CommandCenterComponent {
 
     effect(() => {
       this.engine.setPortfolioState(this.ui.portfolioMode(), this.ui.currentLang());
+    });
+
+    // HUD -> lazy 3D chunk command channel: jump straight to a screen.
+    // Do not read isCameraMoving() here — the HUD no longer sets it before
+    // issuing the request, and reading it would add a spurious dependency.
+    effect(() => {
+      const req = this.ui.focusRequest();
+      if (!req || req.nonce === this.handledFocusNonce) return;
+      this.handledFocusNonce = req.nonce;
+      if (!this.engine.isReady) return;
+
+      if (this.ui.isTouring()) {
+        this.tour.stopAll();
+        this.ui.isTouring.set(false);
+      }
+      this.ui.activeScreen.set(null);
+      this.ui.isCameraMoving.set(true);
+
+      this.tour.flyToScreen(req.screen, (arrived) => {
+        this.zone.run(() => {
+          this.ui.isCameraMoving.set(false);
+          this.ui.activeScreen.set(arrived);
+        });
+      });
+    });
+
+    // HUD -> lazy 3D chunk command channel: start / stop the auto tour.
+    effect(() => {
+      const req = this.ui.tourToggleRequest();
+      if (!req || req.nonce === this.handledTourNonce) return;
+      this.handledTourNonce = req.nonce;
+      if (!this.engine.isReady) return;
+
+      if (req.start) {
+        this.tour.startTour(this.ui.screens, {
+          onScreenArrive: (screen) => {
+            this.audio.playTransition();
+            this.ui.activeScreen.set(screen);
+          },
+          onTourEnd: () => {
+            this.ui.isTouring.set(false);
+            this.ui.activeScreen.set(null);
+          },
+        });
+      } else {
+        this.tour.stopAll();
+        this.ui.isTouring.set(false);
+        this.ui.activeScreen.set(null);
+        this.ui.isCameraMoving.set(false);
+        this.tour.resetView();
+      }
+    });
+
+    // HUD -> lazy 3D chunk command channel: fly back to the home pose.
+    effect(() => {
+      const nonce = this.ui.resetRequestNonce();
+      if (nonce === 0 || nonce === this.handledResetNonce) return;
+      this.handledResetNonce = nonce;
+      if (this.engine.isReady) this.tour.resetView();
+    });
+
+    // Boot hand-off: play the establishing shot exactly once, as soon as BOTH
+    // the boot screen has revealed the scene and the engine is initialized.
+    // Covers both orderings (reveal before or after deferred chunk load).
+    effect(() => {
+      if (!this.ui.sceneRevealed()) return;
+      this.tryPlayIntro();
     });
 
     afterNextRender(() => {
@@ -57,11 +128,27 @@ export class CommandCenterComponent {
       );
       this.zone.runOutsideAngular(() => this.bindEvents(canvas));
 
+      // The boot screen may already be lifting when the deferred chunk
+      // finishes loading — start the intro immediately in that case.
+      if (this.ui.sceneRevealed()) this.tryPlayIntro();
+
       this.destroyRef.onDestroy(() => {
         this.removeListeners?.();
         this.tour.stopAll();
       });
     });
+  }
+
+  /** Idempotent: first call wins, later calls (effect + render hook) no-op. */
+  private tryPlayIntro(): void {
+    if (this.introPlayed || !this.engine.isReady) return;
+    this.introPlayed = true;
+    this.ui.isCameraMoving.set(true);
+
+    const started = this.tour.playIntro(() => {
+      this.zone.run(() => this.ui.isCameraMoving.set(false));
+    });
+    if (!started) this.introPlayed = false;
   }
 
   private bindEvents(canvas: HTMLCanvasElement): void {
@@ -74,6 +161,9 @@ export class CommandCenterComponent {
     };
 
     const onPointerMove = (event: PointerEvent): void => {
+      // Always feed the cursor for the idle parallax sway — the engine
+      // itself skips it while dragging or during camera animations.
+      if (this.engine.isReady) this.engine.setPointerParallax(event.clientX, event.clientY);
       if (!this.engine.isReady || this.ui.isCameraMoving()) return;
 
       const mesh = this.engine.pickScreen(event.clientX, event.clientY);

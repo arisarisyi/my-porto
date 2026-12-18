@@ -2,10 +2,11 @@
   class="pointer-events-none fixed inset-0 z-10 select-none font-sans"
   [class.pentest-mode]="isPentest()"
   [class.light-hud]="!ui.isDarkTheme()"
+  [class.hud-enter]="ui.sceneRevealed()"
 >
   <!-- ======================= TOP COMMAND BAR ======================= -->
   <header
-    class="absolute top-0 right-0 left-0 flex flex-wrap items-center justify-between gap-2 px-3 py-2.5 sm:gap-3 sm:px-6 sm:py-3"
+    class="hud-slide hud-slide-down absolute top-0 right-0 left-0 flex flex-wrap items-center justify-between gap-2 px-3 py-2.5 sm:gap-3 sm:px-6 sm:py-3"
   >
     <!-- Identity Badge -->
     <button
@@ -14,7 +15,7 @@
       class="hud-plaque pointer-events-auto flex items-center gap-2.5 px-2.5 py-1.5 text-left transition sm:gap-3 sm:px-3.5 sm:py-2"
     >
       <img
-        [src]="info.photo"
+        [src]="info.badgePhoto"
         [alt]="info.name"
         class="h-7 w-7 rounded-lg border object-cover sm:h-8 sm:w-8"
         [class.border-cyan-500/70]="!isPentest()"
@@ -73,9 +74,9 @@
         class="hud-btn"
       >
         @if (ui.isMuted()) {
-          <span aria-hidden="true">&#128263;</span>
+          <i class="fa-solid fa-volume-xmark text-[13px]" aria-hidden="true"></i>
         } @else {
-          <span aria-hidden="true">&#128266;</span>
+          <i class="fa-solid fa-volume-high text-[13px]" aria-hidden="true"></i>
         }
       </button>
 
@@ -88,9 +89,9 @@
         class="hud-btn"
       >
         @if (ui.isDarkTheme()) {
-          <span aria-hidden="true">&#9789;</span>
+          <i class="fa-solid fa-moon text-[13px]" aria-hidden="true"></i>
         } @else {
-          <span aria-hidden="true">&#9728;</span>
+          <i class="fa-solid fa-sun text-[13px]" aria-hidden="true"></i>
         }
       </button>
 
@@ -146,7 +147,7 @@
 
   <!-- ======================= BOTTOM DOCK & HINT ======================= -->
   <footer
-    class="absolute right-0 bottom-0 left-0 flex flex-col items-center gap-2 px-2 pb-2.5 sm:px-3 sm:pb-4"
+    class="hud-slide hud-slide-up absolute right-0 bottom-0 left-0 flex flex-col items-center gap-2 px-2 pb-2.5 sm:px-3 sm:pb-4"
   >
     <!-- 6-Station Quick Jump Dock (scrollable horizontally on small screens) -->
     <nav

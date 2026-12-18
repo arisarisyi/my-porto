@@ -2,7 +2,6 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { type ScreenConfig } from '../../core/config/screens.config';
 import { PERSONAL_INFO, type Lang, type PortfolioMode } from '../../core/data/portfolio.data';
 import { AudioService } from '../../core/services/audio.service';
-import { CameraTourService } from '../../core/services/camera-tour.service';
 import { UiStateService } from '../../core/services/ui-state.service';
 import { ScreenDetailComponent } from '../screen-detail/screen-detail.component';
 
@@ -52,7 +51,6 @@ const HUD_TEXT: Record<Lang, HudText> = {
 })
 export class HudOverlayComponent {
   protected readonly ui = inject(UiStateService);
-  private readonly tour = inject(CameraTourService);
   private readonly audio = inject(AudioService);
 
   protected readonly info = PERSONAL_INFO;
@@ -84,55 +82,34 @@ export class HudOverlayComponent {
 
   jumpToScreen(screen: ScreenConfig): void {
     if (this.ui.isCameraMoving()) return;
-    if (this.ui.isTouring()) {
-      this.tour.stopAll();
-      this.ui.isTouring.set(false);
-    }
-
-    this.ui.activeScreen.set(null);
-    this.ui.isCameraMoving.set(true);
     this.audio.playClick();
     this.audio.playTransition();
-
-    this.tour.flyToScreen(screen, (arrived) => {
-      this.ui.isCameraMoving.set(false);
-      this.ui.activeScreen.set(arrived);
-    });
+    // NOTE: do NOT set isCameraMoving here — the 3D chunk's focus effect
+    // checks this flag when it consumes the request, so setting it before
+    // the request would make the executor drop it and lock the flag on.
+    this.ui.requestFocus(screen);
   }
 
   startTour(): void {
+    this.audio.playClick();
     if (this.ui.isTouring()) {
       this.endTour();
       return;
     }
-    this.audio.playClick();
     this.ui.activeScreen.set(null);
     this.ui.isTouring.set(true);
-    this.tour.startTour(this.ui.screens, {
-      onScreenArrive: (screen) => {
-        this.audio.playTransition();
-        this.ui.activeScreen.set(screen);
-      },
-      onTourEnd: () => {
-        this.ui.isTouring.set(false);
-        this.ui.activeScreen.set(null);
-      },
-    });
+    this.ui.requestTourToggle(true);
   }
 
   endTour(): void {
     this.audio.playClick();
-    this.tour.stopAll();
-    this.ui.isTouring.set(false);
-    this.ui.activeScreen.set(null);
-    this.ui.isCameraMoving.set(false);
-    this.tour.resetView();
+    this.ui.requestTourToggle(false);
   }
 
   closeDetail(): void {
     this.audio.playClick();
     this.ui.activeScreen.set(null);
     if (this.ui.isTouring()) return;
-    this.tour.resetView();
+    this.ui.requestResetView();
   }
 }

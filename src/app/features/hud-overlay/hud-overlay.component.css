@@ -86,3 +86,41 @@
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
+
+/* --- Boot hand-off: staggered HUD entry --------------------------------
+   Hidden until the boot screen lifts, then top bar slides down and bottom
+   dock slides up — the HUD never "pops" with the 3D reveal. */
+.hud-slide {
+  opacity: 0;
+  transition:
+    opacity 0.7s ease,
+    transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.hud-slide-down {
+  transform: translateY(-16px);
+}
+
+.hud-slide-up {
+  transform: translateY(16px);
+}
+
+.hud-enter .hud-slide-down {
+  opacity: 1;
+  transform: translateY(0);
+  transition-delay: 0.35s;
+}
+
+.hud-enter .hud-slide-up {
+  opacity: 1;
+  transform: translateY(0);
+  transition-delay: 0.6s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hud-slide {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+}

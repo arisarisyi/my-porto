@@ -2,13 +2,42 @@
   display: contents;
 }
 
-/* --- Fade-out hand-off ------------------------------------------------ */
-.boot {
-  transition: opacity 0.6s ease;
+/* --- CRT power-off hand-off --------------------------------------------
+   Bright flash first, then the classic vertical collapse into a scanline
+   that shrinks to a dot — reads as "session terminated" instead of a hard
+   cut to the 3D room. */
+.boot-fade {
+  animation: crt-off 0.68s cubic-bezier(0.55, 0, 0.85, 0.36) forwards;
+  transform-origin: center;
+  will-change: transform, opacity, filter;
 }
 
-.boot-fade {
-  opacity: 0;
+@keyframes crt-off {
+  0% {
+    opacity: 1;
+    transform: scale(1);
+    filter: brightness(1);
+  }
+  16% {
+    opacity: 1;
+    transform: scale(1.015);
+    filter: brightness(2.1);
+  }
+  46% {
+    opacity: 1;
+    transform: scale(1.01, 0.018);
+    filter: brightness(2.6);
+  }
+  72% {
+    opacity: 0.9;
+    transform: scale(0.4, 0.006);
+    filter: brightness(2.2);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.001, 0.002);
+    filter: brightness(3);
+  }
 }
 
 /* --- Matrix rain ------------------------------------------------------- */
@@ -106,5 +135,11 @@
   .rain-col,
   .scanlines {
     animation: none;
+  }
+  /* Skip the CRT collapse; fall back to a gentle fade. */
+  .boot-fade {
+    animation: none;
+    opacity: 0;
+    transition: opacity 0.4s ease;
   }
 }

@@ -18,6 +18,12 @@ export class UiStateService {
   readonly activeScreen = signal<ScreenConfig | null>(null);
   readonly hoveredPanel = signal<PanoramicPanelConfig | null>(null);
   readonly isTouring = signal(false);
+
+  /**
+   * True once the boot screen starts its exit animation and hands off to the
+   * 3D room. Drives the camera establishing shot and the HUD staggered entry.
+   */
+  readonly sceneRevealed = signal(false);
   readonly isCameraMoving = signal(false);
   readonly isMuted = signal(true);
   /** Studio architectural lighting (false) vs midnight dark SOC (true). */
@@ -27,6 +33,33 @@ export class UiStateService {
 
   readonly screens = INTERACTIVE_SCREENS;
   readonly panels = PANORAMIC_PANELS;
+
+  /**
+   * One-shot camera commands issued by the HUD and executed by the lazy 3D
+   * chunk. The HUD never imports the Three.js/GSAP services directly — this
+   * keeps them in a deferred chunk and out of the initial bundle. Each
+   * request carries a nonce so a command is consumed exactly once.
+   */
+  readonly focusRequest = signal<{ screen: ScreenConfig; nonce: number } | null>(null);
+  readonly tourToggleRequest = signal<{ start: boolean; nonce: number } | null>(null);
+  readonly resetRequestNonce = signal(0);
+
+  requestFocus(screen: ScreenConfig): void {
+    this.focusRequest.set({ screen, nonce: this.nextNonce() });
+  }
+
+  requestTourToggle(start: boolean): void {
+    this.tourToggleRequest.set({ start, nonce: this.nextNonce() });
+  }
+
+  requestResetView(): void {
+    this.resetRequestNonce.update((n) => n + 1);
+  }
+
+  private seq = 0;
+  private nextNonce(): number {
+    return ++this.seq;
+  }
 
   readonly activeModeMeta = computed(() => MODE_METADATA[this.portfolioMode()]);
 
