@@ -221,7 +221,7 @@ export class CommandCenterComponent {
     canvas.addEventListener('pointermove', onPointerMove);
     canvas.addEventListener('click', onClick);
     window.addEventListener('keydown', onKeyDown);
-    const removeDeviceParallax = this.bindDeviceParallax(canvas);
+    const removeDeviceParallax = this.bindDeviceParallax();
     this.removeListeners = () => {
       canvas.removeEventListener('pointerdown', onPointerDown);
       canvas.removeEventListener('pointermove', onPointerMove);
@@ -233,14 +233,20 @@ export class CommandCenterComponent {
 
   /**
    * Mobile tilt parallax: feeds the same parallax target as the cursor, but
-   * from `deviceorientation` events. Touch devices only; iOS additionally
-   * needs a one-time permission grant from a user gesture, so the request is
-   * hung off the first tap on the canvas. The engine still gates the actual
-   * sway (dragging, camera animations, reduced motion).
+   * from `deviceorientation` events. iOS additionally needs a one-time
+   * permission grant from a user gesture, so the request is hung off the
+   * first touch anywhere on the page (HUD taps count too). The engine still
+   * gates the actual sway (dragging, camera animations, reduced motion).
    */
-  private bindDeviceParallax(canvas: HTMLCanvasElement): (() => void) | null {
+  private bindDeviceParallax(): (() => void) | null {
     if (typeof window === 'undefined') return null;
-    if (!window.matchMedia('(pointer: coarse)').matches) return null;
+    // Touch detection that survives iOS "Request Desktop Website" mode, where
+    // pointer: coarse no longer matches even though the sensor is present.
+    const isTouch =
+      (navigator.maxTouchPoints ?? 0) > 0 ||
+      'ontouchstart' in window ||
+      window.matchMedia('(pointer: coarse)').matches;
+    if (!isTouch) return null;
 
     const orientationCtor = window.DeviceOrientationEvent as
       | (typeof DeviceOrientationEvent & {
@@ -283,15 +289,24 @@ export class CommandCenterComponent {
 
     if (typeof orientationCtor.requestPermission === 'function') {
       const request = (): void => {
+        removeGesture?.();
+        removeGesture = null;
         orientationCtor.requestPermission!()
           .then((state) => {
-            if (state === 'granted') attach();
+            if (state === 'granted') {
+              attach();
+            } else {
+              console.warn('Device tilt parallax: motion access denied by the user.');
+            }
           })
-          .catch(() => undefined);
+          .catch(() => console.warn('Device tilt parallax: motion access request failed.'));
       };
-      canvas.addEventListener('touchend', request, { once: true });
+      // First touch anywhere — the HUD and the canvas both count as gestures.
+      window.addEventListener('touchend', request, { once: true });
+      let removeGesture: (() => void) | null = () =>
+        window.removeEventListener('touchend', request);
       return () => {
-        canvas.removeEventListener('touchend', request);
+        removeGesture?.();
         window.removeEventListener('deviceorientation', onOrientation);
       };
     }
