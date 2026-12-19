@@ -6,65 +6,41 @@ import {
   ScreenConfig,
   getResponsiveHomeCameraPosition,
 } from '../config/screens.config';
-import { ThreeEngineService } from './three-engine.service';
-
+import { ThreeEngineService } from './three-engine';
 export interface TourCallbacks {
-  /** Fired every time the camera finishes arriving at a screen. */
   onScreenArrive?: (screen: ScreenConfig, index: number) => void;
-  /** Fired after the last screen (or when the tour is stopped early). */
   onTourEnd?: () => void;
 }
-
-/** Seconds the camera holds on each screen before continuing the tour. */
 const TOUR_DWELL_SECONDS = 4;
 const FLY_DURATION_SECONDS = 1.6;
-
-// --- Boot door-entry choreography -------------------------------------
-/** Eye height while standing outside the door. */
 const INTRO_START_HEIGHT = 2.9;
-/** Distance from the doorway the camera starts at. */
 const INTRO_STANDOFF = 5;
-/** Closest the camera dollies toward the door before walking in. */
 const INTRO_DOORBELL_GAP = 2.2;
-/** Total intro length (approach + walk-through) before doors close. */
-const INTRO_TOTAL_SECONDS = 3.5;
-
+const INTRO_APPROACH_SECONDS = 1.25;
+const INTRO_DOOR_OPEN_SECONDS = 1.25;
+const INTRO_LAMP_FLIP_SECONDS = 0.35;
+const INTRO_WALK_SECONDS = 2.45;
+const INTRO_DOOR_CLOSE_SECONDS = 0.9;
+const INTRO_LAMP_RELOCK_SECONDS = 0.45;
+const INTRO_WALK_OVERLAP = 0.2;
+const INTRO_SECURE_OVERLAP = 0.15;
+const INTRO_LAMP_RELOCK_OFFSET = 0.55;
+const INTRO_TOTAL_SECONDS = INTRO_APPROACH_SECONDS - INTRO_WALK_OVERLAP + INTRO_WALK_SECONDS;
 const GREEN_EMISSIVE = new THREE.Color(0x00ff9c);
 const RED_EMISSIVE = new THREE.Color(0xff3344);
-
-/**
- * GSAP-driven camera choreography.
- *
- * Every public method animates two targets at once — `camera.position` and
- * `controls.target` — inside a single timeline so they stay perfectly in sync.
- * Controls are disabled during flight and re-enabled afterwards; any in-flight
- * animation is killed before a new one starts, so user clicks during a fly
- * can never fight the tween.
- */
 @Injectable({ providedIn: 'root' })
 export class CameraTourService {
   private readonly engine = inject(ThreeEngineService);
-
   private activeTimeline: gsap.core.Timeline | null = null;
   private dwellCall: gsap.core.Tween | null = null;
   private tourStopped = false;
-
-  // ---------------------------------------------------------------------
-  // Single-screen zoom
-  // ---------------------------------------------------------------------
-
-  /** Flies the camera in front of a screen, then runs `onArrived`. */
   flyToScreen(screen: ScreenConfig, onArrived?: (screen: ScreenConfig) => void): void {
     this.stopAll();
-    const moved = this.buildFlyTimeline(
-      screen.cameraPosition,
-      screen.targetPosition,
-      () => onArrived?.(screen),
+    const moved = this.buildFlyTimeline(screen.cameraPosition, screen.targetPosition, () =>
+      onArrived?.(screen),
     );
     if (moved) moved.play();
   }
-
-  /** Smoothly returns the camera to the responsive home pose. */
   resetView(onDone?: () => void): void {
     this.stopAll();
     const aspect =
@@ -73,28 +49,17 @@ export class CameraTourService {
     const moved = this.buildFlyTimeline(homePos, HOME_TARGET_POSITION, onDone);
     if (moved) moved.play();
   }
-
-  // ---------------------------------------------------------------------
-  // Automated tour
-  // ---------------------------------------------------------------------
-
-  /**
-   * Visits every screen in config order, dwelling on each one.
-   * `stopAll()` (called by EXIT) interrupts it from anywhere.
-   */
   startTour(screens: ScreenConfig[], callbacks: TourCallbacks = {}): void {
     this.stopAll();
     this.tourStopped = false;
-
     const step = (index: number): void => {
       if (this.tourStopped) return;
-
       if (index >= screens.length) {
         this.resetView(() => callbacks.onTourEnd?.());
         return;
       }
-
       const screen = screens[index];
+      if (!screen) return;
       const timeline = this.buildFlyTimeline(screen.cameraPosition, screen.targetPosition, () => {
         if (this.tourStopped) return;
         callbacks.onScreenArrive?.(screen, index);
@@ -102,106 +67,96 @@ export class CameraTourService {
       });
       timeline?.play();
     };
-
     step(0);
   }
-
-  // ---------------------------------------------------------------------
-  // Interruption / cleanup
-  // ---------------------------------------------------------------------
-
-  /** Kills every tween and re-enables manual orbit. Safe to call repeatedly. */
   stopAll(): void {
     this.tourStopped = true;
     this.dwellCall?.kill();
     this.dwellCall = null;
     this.activeTimeline?.kill();
     this.activeTimeline = null;
-
     if (this.engine.isReady) {
       this.engine.controlsInstance.enabled = true;
     }
   }
-
-  // ---------------------------------------------------------------------
-  // Boot intro (door entry establishing shot)
-  // ---------------------------------------------------------------------
-
-  /**
-   * Cinematic entry played once as the boot screen hands off to the 3D room.
-   * The camera starts outside the entry doorway: the status lamp flips
-   * red→green, the panels slide open, the camera glides through the doorway
-   * into the home pose — and the doors slide shut again behind it.
-   */
   playIntro(onDone?: () => void): boolean {
     if (!this.engine.isReady) return false;
     this.stopAll();
-
     const camera = this.engine.cameraInstance;
     const controls = this.engine.controlsInstance;
     controls.enabled = false;
-
-    // Home pose the intro must land on (responsive), then teleport outside.
     const home = camera.position.clone();
     camera.position.set(0, INTRO_START_HEIGHT, this.engine.doorZ + INTRO_STANDOFF);
     controls.target.set(...HOME_TARGET_POSITION);
-
     const panels = this.engine.doorPanels;
     const lamp = this.engine.doorLampMat;
-
     const timeline = gsap.timeline({
       onComplete: () => {
         this.activeTimeline = null;
       },
     });
-
-    // Phase A — approach + access granted: lamp flips green, panels part.
     timeline.to(
       camera.position,
-      { z: this.engine.doorZ + INTRO_DOORBELL_GAP, duration: 1.25, ease: 'power2.out' },
+      {
+        z: this.engine.doorZ + INTRO_DOORBELL_GAP,
+        duration: INTRO_APPROACH_SECONDS,
+        ease: 'power2.out',
+      },
       0,
     );
+    timeline.addLabel('walk-through', `-=${INTRO_WALK_OVERLAP}`);
     if (lamp) {
       timeline.to(
         lamp.emissive,
-        { r: GREEN_EMISSIVE.r, g: GREEN_EMISSIVE.g, b: GREEN_EMISSIVE.b, duration: 0.35 },
+        {
+          r: GREEN_EMISSIVE.r,
+          g: GREEN_EMISSIVE.g,
+          b: GREEN_EMISSIVE.b,
+          duration: INTRO_LAMP_FLIP_SECONDS,
+        },
         0.12,
       );
     }
     panels.forEach((panel) => {
       timeline.to(
         panel.position,
-        { x: panel.userData['openX'] as number, duration: 1.25, ease: 'power3.inOut' },
+        {
+          x: panel.userData['openX'] as number,
+          duration: INTRO_DOOR_OPEN_SECONDS,
+          ease: 'power3.inOut',
+        },
         0.18,
       );
     });
-
-    // Phase B — walk through the doorway into the room (lands on home pose).
     timeline.to(
       camera.position,
-      { x: home.x, y: home.y, z: home.z, duration: 2.45, ease: 'power3.inOut' },
-      1.05,
+      { x: home.x, y: home.y, z: home.z, duration: INTRO_WALK_SECONDS, ease: 'power3.inOut' },
+      'walk-through',
     );
-
-    // Phase C — session secured: doors slide shut behind the camera.
+    timeline.addLabel('secure', `-=${INTRO_SECURE_OVERLAP}`);
     panels.forEach((panel) => {
       timeline.to(
         panel.position,
-        { x: panel.userData['closedX'] as number, duration: 0.9, ease: 'power2.inOut' },
-        3.35,
+        {
+          x: panel.userData['closedX'] as number,
+          duration: INTRO_DOOR_CLOSE_SECONDS,
+          ease: 'power2.inOut',
+        },
+        'secure',
       );
     });
     if (lamp) {
       timeline.to(
         lamp.emissive,
-        { r: RED_EMISSIVE.r, g: RED_EMISSIVE.g, b: RED_EMISSIVE.b, duration: 0.45 },
-        3.9,
+        {
+          r: RED_EMISSIVE.r,
+          g: RED_EMISSIVE.g,
+          b: RED_EMISSIVE.b,
+          duration: INTRO_LAMP_RELOCK_SECONDS,
+        },
+        `secure+=${INTRO_LAMP_RELOCK_OFFSET}`,
       );
     }
-
-    // Keep controls' internal state coherent while the camera is driven, and
-    // hand orbit back the moment the walk-through ends (doors close on their
-    // own afterwards — they are behind the camera and purely decorative).
     timeline.to(
       {},
       {
@@ -214,32 +169,18 @@ export class CameraTourService {
       },
       0,
     );
-
     this.activeTimeline = timeline;
     return true;
   }
-
-  // ---------------------------------------------------------------------
-  // Internals
-  // ---------------------------------------------------------------------
-
-  /**
-   * Builds (but does not start) a timeline that eases the camera pose.
-   * Returns null when the engine is not initialized yet.
-   */
   private buildFlyTimeline(
     cameraPos: readonly [number, number, number],
     targetPos: readonly [number, number, number],
     onComplete?: () => void,
   ): gsap.core.Timeline | null {
     if (!this.engine.isReady) return null;
-
     const camera = this.engine.cameraInstance;
     const controls = this.engine.controlsInstance;
-
-    // Freeze manual orbit while GSAP drives the camera.
     controls.enabled = false;
-
     const timeline = gsap.timeline({
       onComplete: () => {
         this.activeTimeline = null;
@@ -247,20 +188,29 @@ export class CameraTourService {
         onComplete?.();
       },
     });
-
     timeline.to(
       camera.position,
-      { x: cameraPos[0], y: cameraPos[1], z: cameraPos[2], duration: FLY_DURATION_SECONDS, ease: 'power2.inOut' },
+      {
+        x: cameraPos[0],
+        y: cameraPos[1],
+        z: cameraPos[2],
+        duration: FLY_DURATION_SECONDS,
+        ease: 'power2.inOut',
+      },
       0,
     );
     timeline.to(
       controls.target,
-      { x: targetPos[0], y: targetPos[1], z: targetPos[2], duration: FLY_DURATION_SECONDS, ease: 'power2.inOut' },
+      {
+        x: targetPos[0],
+        y: targetPos[1],
+        z: targetPos[2],
+        duration: FLY_DURATION_SECONDS,
+        ease: 'power2.inOut',
+      },
       0,
     );
-    // Keep the controls' internal state coherent with the animated target.
     timeline.to({}, { duration: FLY_DURATION_SECONDS, onUpdate: () => controls.update() }, 0);
-
     this.activeTimeline = timeline;
     return timeline;
   }

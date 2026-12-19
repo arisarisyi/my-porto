@@ -18,58 +18,50 @@ import {
   type PortfolioMode,
 } from '../../core/data/portfolio.data';
 import { type ScreenConfig } from '../../core/config/screens.config';
-import { AudioService } from '../../core/services/audio.service';
-import { UiStateService } from '../../core/services/ui-state.service';
-
+import { AudioService } from '../../core/services/audio';
+import { UiStateService } from '../../core/services/ui-state';
 @Component({
   selector: 'app-screen-detail',
   imports: [FormsModule],
-  templateUrl: './screen-detail.component.html',
+  templateUrl: './screen-detail.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ScreenDetailComponent {
   protected readonly ui = inject(UiStateService);
   private readonly audio = inject(AudioService);
-
   readonly navigateScreen = output<ScreenConfig>();
   readonly closeModal = output<void>();
-
   protected readonly info = PERSONAL_INFO;
   protected readonly education = EDUCATION;
   protected readonly socials = SOCIAL_LINKS;
   protected readonly certs = CERTIFICATIONS;
-
   protected readonly showAllExperiences = signal(false);
   protected readonly showAllSkills = signal(false);
-  protected readonly projectCategory = signal<'ALL' | 'Security' | 'Backend' | 'Observability'>('ALL');
+  protected readonly projectCategory = signal<'ALL' | 'Security' | 'Backend' | 'Observability'>(
+    'ALL',
+  );
   protected readonly copiedField = signal<string | null>(null);
-
   protected readonly contactName = signal('');
   protected readonly contactEmail = signal('');
   protected readonly contactMessage = signal('');
-
   protected readonly isPentest = computed(() => this.ui.portfolioMode() === 'PENTEST');
   protected readonly lang = computed(() => this.ui.currentLang());
   protected readonly screen = computed(() => this.ui.activeScreen());
-
   protected readonly filteredExperiences = computed(() => {
     const mode = this.ui.portfolioMode();
     if (this.showAllExperiences()) return EXPERIENCES;
     return EXPERIENCES.filter((e) => e.modes.includes(mode));
   });
-
   protected readonly filteredProjects = computed(() => {
     const cat = this.projectCategory();
     if (cat === 'ALL') return PROJECTS;
     return PROJECTS.filter((p) => p.category === cat);
   });
-
   protected readonly filteredSkills = computed(() => {
     const mode = this.ui.portfolioMode();
     if (this.showAllSkills()) return SKILL_CATEGORIES;
     return SKILL_CATEGORIES.filter((s) => s.modes.includes(mode));
   });
-
   protected readonly sortedCerts = computed(() => {
     const mode = this.ui.portfolioMode();
     return [...CERTIFICATIONS].sort((a, b) => {
@@ -78,37 +70,35 @@ export class ScreenDetailComponent {
       return aMatch - bMatch;
     });
   });
-
   protected switchMode(mode: PortfolioMode): void {
     if (this.ui.portfolioMode() === mode) return;
     this.ui.portfolioMode.set(mode);
     this.audio.playModeSwitch(mode);
   }
-
   protected stepScreen(delta: -1 | 1): void {
     const currentIdx = this.ui.activeScreenIndex();
     if (currentIdx < 0) return;
     const total = this.ui.screens.length;
     const nextIdx = (currentIdx + delta + total) % total;
+    const next = this.ui.screens[nextIdx];
+    if (!next) return;
     this.audio.playClick();
-    this.navigateScreen.emit(this.ui.screens[nextIdx]);
+    this.navigateScreen.emit(next);
   }
-
   protected async copyText(value: string, field: string): Promise<void> {
     this.audio.playClick();
-    try {
-      await navigator.clipboard.writeText(value);
-      this.copiedField.set(field);
-      setTimeout(() => {
-        if (this.copiedField() === field) {
-          this.copiedField.set(null);
-        }
-      }, 2000);
-    } catch {
-      // Fallback ignored if clipboard permission unavailable
-    }
+    const copied = await navigator.clipboard.writeText(value).then(
+      () => true,
+      () => false,
+    );
+    if (!copied) return;
+    this.copiedField.set(field);
+    setTimeout(() => {
+      if (this.copiedField() === field) {
+        this.copiedField.set(null);
+      }
+    }, 2000);
   }
-
   protected submitMailto(event: Event): void {
     event.preventDefault();
     this.audio.playClick();

@@ -1,14 +1,12 @@
 export type PortfolioMode = 'SE' | 'PENTEST';
 export type Lang = 'id' | 'en';
 export type LocalizedText = Record<Lang, string>;
-
 export interface CVDocument {
   title: LocalizedText;
   url: string;
   description: LocalizedText;
   modes: PortfolioMode[];
 }
-
 export interface ModeMetadata {
   mode: PortfolioMode;
   shortLabel: string;
@@ -18,7 +16,6 @@ export interface ModeMetadata {
   accentThree: number;
   heroSummary: LocalizedText;
 }
-
 export interface PersonalInfo {
   name: string;
   title: LocalizedText;
@@ -29,18 +26,15 @@ export interface PersonalInfo {
   linkedin: string;
   medium: string;
   photo: string;
-  /** Square head-and-shoulders crop for the small HUD identity badge. */
   badgePhoto: string;
   logo: string;
   cvs: CVDocument[];
 }
-
 export interface SkillCategory {
   category: LocalizedText;
   skills: string[];
   modes: PortfolioMode[];
 }
-
 export interface ExperienceItem {
   id: string;
   role: string;
@@ -49,7 +43,6 @@ export interface ExperienceItem {
   highlights: LocalizedText[];
   modes: PortfolioMode[];
 }
-
 export interface ProjectItem {
   id: string;
   title: string;
@@ -58,7 +51,6 @@ export interface ProjectItem {
   category: 'Security' | 'Observability' | 'Backend' | 'Infrastructure';
   modes: PortfolioMode[];
 }
-
 export interface CertificationItem {
   id: string;
   title: string;
@@ -66,19 +58,16 @@ export interface CertificationItem {
   link?: string;
   highlightModes?: PortfolioMode[];
 }
-
 export interface EducationItem {
   degree: LocalizedText;
   university: string;
   period: string;
 }
-
 export interface SocialLinkItem {
   name: 'GitHub' | 'LinkedIn' | 'Medium';
   url: string;
   handle: string;
 }
-
 export const MODE_METADATA: Record<PortfolioMode, ModeMetadata> = {
   SE: {
     mode: 'SE',
@@ -117,7 +106,6 @@ export const MODE_METADATA: Record<PortfolioMode, ModeMetadata> = {
     },
   },
 };
-
 export const PERSONAL_INFO: PersonalInfo = {
   name: 'Imam Al Arisyi',
   title: {
@@ -172,7 +160,6 @@ export const PERSONAL_INFO: PersonalInfo = {
     },
   ],
 };
-
 export const SKILL_CATEGORIES: SkillCategory[] = [
   {
     category: { id: 'Bahasa Pemrograman', en: 'Languages' },
@@ -220,7 +207,6 @@ export const SKILL_CATEGORIES: SkillCategory[] = [
     modes: ['SE'],
   },
 ];
-
 export const EXPERIENCES: ExperienceItem[] = [
   {
     id: '1',
@@ -295,7 +281,6 @@ export const EXPERIENCES: ExperienceItem[] = [
     ],
   },
 ];
-
 export const PROJECTS: ProjectItem[] = [
   {
     id: '1',
@@ -359,7 +344,6 @@ export const PROJECTS: ProjectItem[] = [
     modes: ['SE', 'PENTEST'],
   },
 ];
-
 export const CERTIFICATIONS: CertificationItem[] = [
   {
     id: '1',
@@ -404,7 +388,6 @@ export const CERTIFICATIONS: CertificationItem[] = [
     highlightModes: ['SE', 'PENTEST'],
   },
 ];
-
 export const EDUCATION: EducationItem = {
   degree: {
     id: 'Sarjana Teknik Informatika (S.T.)',
@@ -413,7 +396,6 @@ export const EDUCATION: EducationItem = {
   university: "Hasyim Asy'ari University Tebuireng",
   period: '2015 – 2019',
 };
-
 export const SOCIAL_LINKS: SocialLinkItem[] = [
   {
     name: 'GitHub',

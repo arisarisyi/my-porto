@@ -4,11 +4,9 @@
   [class.light-hud]="!ui.isDarkTheme()"
   [class.hud-enter]="ui.sceneRevealed()"
 >
-  <!-- ======================= TOP COMMAND BAR ======================= -->
   <header
     class="hud-slide hud-slide-down absolute top-0 right-0 left-0 flex flex-wrap items-center justify-between gap-2 px-3 py-2.5 sm:gap-3 sm:px-6 sm:py-3"
   >
-    <!-- Identity Badge -->
     <button
       type="button"
       (click)="jumpToScreen(ui.screens[0])"
@@ -23,21 +21,23 @@
       />
       <div class="flex items-center gap-2 sm:gap-2.5">
         <div class="leading-tight">
-          <div class="text-[11px] font-extrabold tracking-wider uppercase sm:text-xs">{{ info.name }}</div>
+          <div class="text-[11px] font-extrabold tracking-wider uppercase sm:text-xs">
+            {{ info.name }}
+          </div>
           <div class="hidden font-mono text-[10px] tracking-wider opacity-75 sm:block">
             {{ ui.activeModeMeta().shortLabel }}
           </div>
         </div>
         <span class="hidden h-5 w-px bg-current opacity-20 md:inline-block"></span>
-        <span class="hidden font-mono text-[11px] font-semibold tracking-[0.2em] opacity-80 md:inline-block">
+        <span
+          class="hidden font-mono text-[11px] font-semibold tracking-[0.2em] opacity-80 md:inline-block"
+        >
           COMMAND CENTER
         </span>
       </div>
     </button>
 
-    <!-- Controls Cluster -->
     <div class="pointer-events-auto flex flex-wrap items-center justify-end gap-1.5 sm:gap-2">
-      <!-- Dual Portfolio Mode Switcher -->
       <div
         class="hud-btn flex items-center gap-1 p-0.5 sm:p-1"
         role="group"
@@ -65,7 +65,6 @@
         </button>
       </div>
 
-      <!-- Audio Toggle -->
       <button
         type="button"
         (click)="toggleAudio()"
@@ -80,7 +79,6 @@
         }
       </button>
 
-      <!-- Theme Lighting Toggle -->
       <button
         type="button"
         (click)="toggleTheme()"
@@ -95,8 +93,11 @@
         }
       </button>
 
-      <!-- Language Switch -->
-      <div class="hud-btn flex items-center gap-0.5 p-0.5 sm:gap-1 sm:p-1" role="group" [attr.aria-label]="t().language">
+      <div
+        class="hud-btn flex items-center gap-0.5 p-0.5 sm:gap-1 sm:p-1"
+        role="group"
+        [attr.aria-label]="t().language"
+      >
         <button
           type="button"
           (click)="setLanguage('id')"
@@ -115,13 +116,11 @@
         </button>
       </div>
 
-      <!-- Tour Button -->
       <button type="button" (click)="startTour()" class="hud-btn hud-btn-primary">
         &#9654; <span class="hidden sm:inline">{{ ui.isTouring() ? t().touring : t().tour }}</span>
         <span class="sm:hidden">{{ ui.isTouring() ? 'STOP' : 'TUR' }}</span>
       </button>
 
-      <!-- Reset View -->
       <button type="button" (click)="endTour()" class="hud-btn">
         <span class="hidden sm:inline">{{ t().reset }}</span>
         <span class="sm:hidden">RESET</span>
@@ -129,9 +128,10 @@
     </div>
   </header>
 
-  <!-- ======================= HOVER TOOLTIP ======================= -->
   @if (ui.hoveredPanel(); as hovered) {
-    <div class="pointer-events-none fixed top-16 left-1/2 hidden -translate-x-1/2 sm:block sm:top-20">
+    <div
+      class="pointer-events-none fixed top-16 left-1/2 hidden -translate-x-1/2 sm:block sm:top-20"
+    >
       <div
         class="rounded-full border bg-slate-950/90 px-4 py-1.5 font-mono text-xs whitespace-nowrap shadow-lg backdrop-blur-md"
         [class.border-cyan-400/60]="!isPentest()"
@@ -145,11 +145,9 @@
     </div>
   }
 
-  <!-- ======================= BOTTOM DOCK & HINT ======================= -->
   <footer
     class="hud-slide hud-slide-up absolute right-0 bottom-0 left-0 flex flex-col items-center gap-2 px-2 pb-2.5 sm:px-3 sm:pb-4"
   >
-    <!-- 6-Station Quick Jump Dock (scrollable horizontally on small screens) -->
     <nav
       class="hud-dock no-scrollbar pointer-events-auto flex max-w-full items-center gap-1 overflow-x-auto rounded-2xl p-1 backdrop-blur-md sm:gap-1.5 sm:p-1.5"
       aria-label="3D Stations"
@@ -182,9 +180,5 @@
     </p>
   </footer>
 
-  <!-- ======================= RICH DETAIL MODAL ======================= -->
-  <app-screen-detail
-    (navigateScreen)="jumpToScreen($event)"
-    (closeModal)="closeDetail()"
-  />
+  <app-screen-detail (navigateScreen)="jumpToScreen($event)" (closeModal)="closeDetail()" />
 </div>

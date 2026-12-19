@@ -9,19 +9,15 @@ import {
   inject,
   viewChild,
 } from '@angular/core';
-import { CHARACTER_MESH_NAME } from '../../core/config/screens.config';
-import { AudioService } from '../../core/services/audio.service';
-import { CameraTourService } from '../../core/services/camera-tour.service';
-import { SCREEN_MESH_PREFIX, ThreeEngineService } from '../../core/services/three-engine.service';
-import { UiStateService } from '../../core/services/ui-state.service';
-
-/**
- * Full-screen 3D canvas host.
- */
+import { CHARACTER_MESH_NAME, type ScreenConfig } from '../../core/config/screens.config';
+import { AudioService } from '../../core/services/audio';
+import { CameraTourService } from '../../core/services/camera-tour';
+import { SCREEN_MESH_PREFIX, ThreeEngineService } from '../../core/services/three-engine';
+import { UiStateService } from '../../core/services/ui-state';
 @Component({
   selector: 'app-command-center',
-  templateUrl: './command-center.component.html',
-  styleUrl: './command-center.component.css',
+  templateUrl: './command-center.html',
+  styleUrl: './command-center.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CommandCenterComponent {
@@ -31,56 +27,32 @@ export class CommandCenterComponent {
   private readonly audio = inject(AudioService);
   private readonly zone = inject(NgZone);
   private readonly destroyRef = inject(DestroyRef);
-
   private readonly canvasRef = viewChild.required<ElementRef<HTMLCanvasElement>>('sceneCanvas');
-
   private removeListeners: (() => void) | null = null;
   private lastHoveredName: string | null = null;
   private handledFocusNonce = -1;
   private handledTourNonce = -1;
   private handledResetNonce = -1;
   private introPlayed = false;
-
   constructor() {
     effect(() => {
       this.engine.setTheme(this.ui.isDarkTheme());
     });
-
     effect(() => {
       this.engine.setPortfolioState(this.ui.portfolioMode(), this.ui.currentLang());
     });
-
-    // HUD -> lazy 3D chunk command channel: jump straight to a screen.
-    // Do not read isCameraMoving() here — the HUD no longer sets it before
-    // issuing the request, and reading it would add a spurious dependency.
     effect(() => {
       const req = this.ui.focusRequest();
       if (!req || req.nonce === this.handledFocusNonce) return;
       this.handledFocusNonce = req.nonce;
       if (!this.engine.isReady) return;
-
-      if (this.ui.isTouring()) {
-        this.tour.stopAll();
-        this.ui.isTouring.set(false);
-      }
-      this.ui.activeScreen.set(null);
-      this.ui.isCameraMoving.set(true);
-
-      this.tour.flyToScreen(req.screen, (arrived) => {
-        this.zone.run(() => {
-          this.ui.isCameraMoving.set(false);
-          this.ui.activeScreen.set(arrived);
-        });
-      });
+      this.flyToStation(req.screen);
     });
-
-    // HUD -> lazy 3D chunk command channel: start / stop the auto tour.
     effect(() => {
       const req = this.ui.tourToggleRequest();
       if (!req || req.nonce === this.handledTourNonce) return;
       this.handledTourNonce = req.nonce;
       if (!this.engine.isReady) return;
-
       if (req.start) {
         this.tour.startTour(this.ui.screens, {
           onScreenArrive: (screen) => {
@@ -93,33 +65,21 @@ export class CommandCenterComponent {
           },
         });
       } else {
-        this.tour.stopAll();
-        this.ui.isTouring.set(false);
-        this.ui.activeScreen.set(null);
-        this.ui.isCameraMoving.set(false);
-        this.tour.resetView();
+        this.cancelOverlay();
       }
     });
-
-    // HUD -> lazy 3D chunk command channel: fly back to the home pose.
     effect(() => {
       const nonce = this.ui.resetRequestNonce();
       if (nonce === 0 || nonce === this.handledResetNonce) return;
       this.handledResetNonce = nonce;
       if (this.engine.isReady) this.tour.resetView();
     });
-
-    // Boot hand-off: play the establishing shot exactly once, as soon as BOTH
-    // the boot screen has revealed the scene and the engine is initialized.
-    // Covers both orderings (reveal before or after deferred chunk load).
     effect(() => {
       if (!this.ui.sceneRevealed()) return;
       this.tryPlayIntro();
     });
-
     afterNextRender(() => {
       const canvas = this.canvasRef().nativeElement;
-
       this.engine.init(
         canvas,
         this.ui.portfolioMode(),
@@ -127,49 +87,56 @@ export class CommandCenterComponent {
         this.ui.isDarkTheme(),
       );
       this.zone.runOutsideAngular(() => this.bindEvents(canvas));
-
-      // The boot screen may already be lifting when the deferred chunk
-      // finishes loading — start the intro immediately in that case.
       if (this.ui.sceneRevealed()) this.tryPlayIntro();
-
       this.destroyRef.onDestroy(() => {
         this.removeListeners?.();
         this.tour.stopAll();
       });
     });
   }
-
-  /** Idempotent: first call wins, later calls (effect + render hook) no-op. */
   private tryPlayIntro(): void {
     if (this.introPlayed || !this.engine.isReady) return;
     this.introPlayed = true;
     this.ui.isCameraMoving.set(true);
-
     const started = this.tour.playIntro(() => {
       this.zone.run(() => this.ui.isCameraMoving.set(false));
     });
     if (!started) this.introPlayed = false;
   }
-
+  private cancelOverlay(): void {
+    this.tour.stopAll();
+    this.ui.isTouring.set(false);
+    this.ui.activeScreen.set(null);
+    this.ui.isCameraMoving.set(false);
+    this.tour.resetView();
+  }
+  private flyToStation(screen: ScreenConfig): void {
+    if (this.ui.isTouring()) {
+      this.tour.stopAll();
+      this.ui.isTouring.set(false);
+    }
+    this.ui.activeScreen.set(null);
+    this.ui.isCameraMoving.set(true);
+    this.tour.flyToScreen(screen, (arrived) => {
+      this.zone.run(() => {
+        this.ui.isCameraMoving.set(false);
+        this.ui.activeScreen.set(arrived);
+      });
+    });
+  }
   private bindEvents(canvas: HTMLCanvasElement): void {
     let downX = 0;
     let downY = 0;
-
     const onPointerDown = (event: PointerEvent): void => {
       downX = event.clientX;
       downY = event.clientY;
     };
-
     const onPointerMove = (event: PointerEvent): void => {
-      // Always feed the cursor for the idle parallax sway — the engine
-      // itself skips it while dragging or during camera animations.
       if (this.engine.isReady) this.engine.setPointerParallax(event.clientX, event.clientY);
       if (!this.engine.isReady || this.ui.isCameraMoving()) return;
-
       const mesh = this.engine.pickScreen(event.clientX, event.clientY);
       this.engine.setHovered(mesh);
       canvas.style.cursor = mesh ? 'pointer' : 'grab';
-
       const nextName = mesh?.name ?? null;
       if (nextName !== this.lastHoveredName) {
         this.lastHoveredName = nextName;
@@ -180,35 +147,29 @@ export class CommandCenterComponent {
         this.zone.run(() => this.ui.hoveredPanel.set(panel));
       }
     };
-
     const onClick = (event: MouseEvent): void => {
       if (!this.engine.isReady || this.ui.isCameraMoving() || this.ui.isTouring()) return;
-
       const dist = Math.hypot(event.clientX - downX, event.clientY - downY);
       if (dist > 6) return;
-
       const mesh = this.engine.pickScreen(event.clientX, event.clientY);
-      if (!mesh || (!mesh.name.startsWith(SCREEN_MESH_PREFIX) && mesh.name !== CHARACTER_MESH_NAME)) {
+      if (
+        !mesh ||
+        (!mesh.name.startsWith(SCREEN_MESH_PREFIX) && mesh.name !== CHARACTER_MESH_NAME)
+      ) {
         return;
       }
-
       const panel = this.ui.findPanelByMeshName(mesh.name);
       const station = this.ui.findScreenByMeshName(mesh.name);
       if (!panel || !station) return;
-
       this.engine.setHovered(null);
       this.lastHoveredName = null;
       canvas.style.cursor = 'default';
-
       this.audio.playClick();
       this.audio.playTransition();
-
       this.zone.run(() => {
         this.ui.hoveredPanel.set(null);
         this.ui.isCameraMoving.set(true);
       });
-
-      // Fly directly to the clicked curved panel's pose, then open its portfolio station modal
       const targetPose = {
         ...station,
         cameraPosition: panel.cameraPosition,
@@ -221,26 +182,19 @@ export class CommandCenterComponent {
         });
       });
     };
-
     const onKeyDown = (event: KeyboardEvent): void => {
       if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement) {
         return;
       }
-
       if (event.key === 'Escape') {
         this.zone.run(() => {
           if (this.ui.isTouring() || this.ui.activeScreen()) {
-            this.tour.stopAll();
-            this.ui.isTouring.set(false);
-            this.ui.activeScreen.set(null);
-            this.ui.isCameraMoving.set(false);
-            this.tour.resetView();
+            this.cancelOverlay();
             this.audio.playTransition();
           }
         });
         return;
       }
-
       if (event.key.toLowerCase() === 'm') {
         this.zone.run(() => {
           const next = this.ui.portfolioMode() === 'SE' ? 'PENTEST' : 'SE';
@@ -249,33 +203,20 @@ export class CommandCenterComponent {
         });
         return;
       }
-
       const idx = Number(event.key) - 1;
       if (idx >= 0 && idx < this.ui.screens.length && !this.ui.isCameraMoving()) {
         const target = this.ui.screens[idx];
+        if (!target) return;
         this.zone.run(() => {
-          if (this.ui.isTouring()) {
-            this.tour.stopAll();
-            this.ui.isTouring.set(false);
-          }
-          this.ui.activeScreen.set(null);
-          this.ui.isCameraMoving.set(true);
           this.audio.playTransition();
-          this.tour.flyToScreen(target, (arrived) => {
-            this.zone.run(() => {
-              this.ui.isCameraMoving.set(false);
-              this.ui.activeScreen.set(arrived);
-            });
-          });
+          this.flyToStation(target);
         });
       }
     };
-
     canvas.addEventListener('pointerdown', onPointerDown);
     canvas.addEventListener('pointermove', onPointerMove);
     canvas.addEventListener('click', onClick);
     window.addEventListener('keydown', onKeyDown);
-
     this.removeListeners = () => {
       canvas.removeEventListener('pointerdown', onPointerDown);
       canvas.removeEventListener('pointermove', onPointerMove);

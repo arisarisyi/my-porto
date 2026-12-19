@@ -87,9 +87,6 @@
   scrollbar-width: none;
 }
 
-/* --- Boot hand-off: staggered HUD entry --------------------------------
-   Hidden until the boot screen lifts, then top bar slides down and bottom
-   dock slides up — the HUD never "pops" with the 3D reveal. */
 .hud-slide {
   opacity: 0;
   transition:

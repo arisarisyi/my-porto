@@ -1,11 +1,7 @@
-<!-- Hacker boot screen: floats above everything and removes itself when done. -->
 <app-loading-screen />
 
-<!-- HUD boots immediately (small, no WebGL deps). -->
 <app-hud-overlay />
 
-<!-- The 3D room (three.js + GSAP) loads in a deferred chunk on idle, behind
-     the boot screen — keeps the initial bundle small for a fast FCP/LCP. -->
-@defer (on timer(150ms); prefetch on timer(150ms)) {
+@defer (on timer(150ms); prefetch on timer(50ms)) {
   <app-command-center />
 }

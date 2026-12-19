@@ -1,8 +1,7 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
-import { CommandCenterComponent } from './features/command-center/command-center.component';
-import { HudOverlayComponent } from './features/hud-overlay/hud-overlay.component';
-import { LoadingScreenComponent } from './features/loading-screen/loading-screen.component';
-
+import { CommandCenterComponent } from './features/command-center/command-center';
+import { HudOverlayComponent } from './features/hud-overlay/hud-overlay';
+import { LoadingScreenComponent } from './features/loading-screen/loading-screen';
 @Component({
   selector: 'app-root',
   imports: [CommandCenterComponent, HudOverlayComponent, LoadingScreenComponent],

@@ -1,7 +1,5 @@
 import { type LocalizedText } from '../data/portfolio.data';
-
 export type ScreenId = 'profile' | 'experience' | 'projects' | 'skills' | 'certs' | 'contact';
-
 export type PanelVisualKind =
   | 'profile'
   | 'experience'
@@ -13,7 +11,6 @@ export type PanelVisualKind =
   | 'telemetry'
   | 'security'
   | 'architecture';
-
 export interface PanoramicPanelConfig {
   meshName: string;
   stationId: ScreenId;
@@ -26,7 +23,6 @@ export interface PanoramicPanelConfig {
   cameraPosition: [number, number, number];
   targetPosition: [number, number, number];
 }
-
 export interface ScreenConfig {
   id: ScreenId;
   meshName: string;
@@ -38,9 +34,7 @@ export interface ScreenConfig {
   cameraPosition: [number, number, number];
   targetPosition: [number, number, number];
 }
-
 export const WALL_RADIUS = 14.5;
-
 function panelCameraPose(
   angleStartDeg: number,
   angleEndDeg: number,
@@ -55,7 +49,6 @@ function panelCameraPose(
   const midRad = (midDeg * Math.PI) / 180;
   const yMid = (yMin + yMax) / 2;
   const camR = WALL_RADIUS - zoomDist;
-
   return {
     targetPosition: [
       Number((WALL_RADIUS * Math.sin(midRad)).toFixed(2)),
@@ -69,14 +62,7 @@ function panelCameraPose(
     ],
   };
 }
-
-/**
- * 10-tile curved panoramic video wall spanning 228° -> 132° (96° arc)
- * with height y = 1.65 -> 6.95 (5.3m tall), matching native canvas aspect ratios
- * so all typography and graphics render sharp without horizontal stretching.
- */
 export const PANORAMIC_PANELS: PanoramicPanelConfig[] = [
-  // --- LEFT WING (228° -> 205°, 23° = 5.82m wide x 1.68m tall per tile -> 3.46:1) ---
   {
     meshName: 'screen_profile',
     stationId: 'profile',
@@ -110,9 +96,6 @@ export const PANORAMIC_PANELS: PanoramicPanelConfig[] = [
     hoverTitle: { id: '04 • Keahlian & Tools', en: '04 • Skills & Arsenal' },
     ...panelCameraPose(228, 205, 1.65, 3.33, 5.8),
   },
-
-  // --- CENTER BAY (204° -> 156°, 48° = 12.15m wide) ---
-  // Top Hero: 12.15m x 3.20m -> 3.80:1
   {
     meshName: 'screen_overview',
     stationId: 'profile',
@@ -127,7 +110,6 @@ export const PANORAMIC_PANELS: PanoramicPanelConfig[] = [
     },
     ...panelCameraPose(204, 156, 3.75, 6.95, 8.6),
   },
-  // Bottom 3 Center Tiles: 3.90m x 1.95m -> 2.00:1
   {
     meshName: 'screen_projects',
     stationId: 'projects',
@@ -161,8 +143,6 @@ export const PANORAMIC_PANELS: PanoramicPanelConfig[] = [
     hoverTitle: { id: '06 • Kontak & Unduh CV', en: '06 • Contact & CVs' },
     ...panelCameraPose(171.4, 156, 1.65, 3.6, 5.0),
   },
-
-  // --- RIGHT WING (155° -> 132°, 23° = 5.82m wide x 1.68m tall per tile -> 3.46:1) ---
   {
     meshName: 'screen_telemetry',
     stationId: 'projects',
@@ -206,7 +186,6 @@ export const PANORAMIC_PANELS: PanoramicPanelConfig[] = [
     ...panelCameraPose(155, 132, 1.65, 3.33, 5.8),
   },
 ];
-
 function findPanelPose(meshName: string): {
   cameraPosition: [number, number, number];
   targetPosition: [number, number, number];
@@ -216,7 +195,6 @@ function findPanelPose(meshName: string): {
     ? { cameraPosition: panel.cameraPosition, targetPosition: panel.targetPosition }
     : { cameraPosition: [0, 3.85, 10.4], targetPosition: [0, 3.55, -5.0] };
 }
-
 export const INTERACTIVE_SCREENS: ScreenConfig[] = [
   {
     id: 'profile',
@@ -269,7 +247,10 @@ export const INTERACTIVE_SCREENS: ScreenConfig[] = [
     code: '04',
     shortLabel: { id: 'Keahlian', en: 'Skills' },
     title: { id: 'Tech Stack & Security Arsenal', en: 'Tech Stack & Security Arsenal' },
-    subtitle: { id: 'BACKEND // CLOUD // OFFENSIVE TOOLS', en: 'BACKEND // CLOUD // OFFENSIVE TOOLS' },
+    subtitle: {
+      id: 'BACKEND // CLOUD // OFFENSIVE TOOLS',
+      en: 'BACKEND // CLOUD // OFFENSIVE TOOLS',
+    },
     description: {
       id: 'Ekosistem bahasa pemrograman, arsitektur backend, observabilitas, serta perangkat penetrasi & pertahanan siber.',
       en: 'Programming languages, backend architecture, observability, and offensive/defensive security tooling.',
@@ -298,7 +279,10 @@ export const INTERACTIVE_SCREENS: ScreenConfig[] = [
     code: '06',
     shortLabel: { id: 'Kontak', en: 'Contact' },
     title: { id: 'Kontak & Unduh CV', en: 'Contact & CV Downloads' },
-    subtitle: { id: 'TERHUBUNG LANGSUNG // KALTIM & REMOTE', en: 'DIRECT CHANNEL // REMOTE & ON-SITE' },
+    subtitle: {
+      id: 'TERHUBUNG LANGSUNG // KALTIM & REMOTE',
+      en: 'DIRECT CHANNEL // REMOTE & ON-SITE',
+    },
     description: {
       id: 'Hubungi via email, telepon, GitHub, LinkedIn, Medium, atau unduh CV Software Engineer & Penetration Tester.',
       en: 'Reach out via email, phone, GitHub, LinkedIn, Medium, or download Software Engineer & Pentester CVs.',
@@ -306,20 +290,28 @@ export const INTERACTIVE_SCREENS: ScreenConfig[] = [
     ...findPanelPose('screen_contact'),
   },
 ];
-
 export const HOME_CAMERA_POSITION: [number, number, number] = [0, 3.35, 9.8];
 export const HOME_TARGET_POSITION: [number, number, number] = [0, 2.85, -4.5];
-
 export const CHARACTER_MESH_NAME = 'character_profile';
 export const CHARACTER_CAMERA_POSE = {
   cameraPosition: [0, 1.95, 4.1] as [number, number, number],
   targetPosition: [0, 1.45, 0] as [number, number, number],
 };
-
-/**
- * Pulls the home camera slightly back on narrower viewports so the entire
- * curved command center remains framed across tablets and phones.
- */
+export const CHARACTER_PANEL: PanoramicPanelConfig = {
+  meshName: CHARACTER_MESH_NAME,
+  stationId: 'profile',
+  visualKind: 'profile',
+  angleStartDeg: 180,
+  angleEndDeg: 180,
+  yMin: 0.14,
+  yMax: 2.6,
+  hoverTitle: {
+    id: 'Imam Al Arisyi • Lihat Profil',
+    en: 'Imam Al Arisyi • View Profile',
+  },
+  cameraPosition: CHARACTER_CAMERA_POSE.cameraPosition,
+  targetPosition: CHARACTER_CAMERA_POSE.targetPosition,
+};
 export function getResponsiveHomeCameraPosition(aspect: number): [number, number, number] {
   if (aspect >= 1.45) return HOME_CAMERA_POSITION;
   const extraZ = Math.min(4.2, (1.45 - aspect) * 4.5);
