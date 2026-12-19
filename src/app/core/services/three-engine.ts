@@ -284,6 +284,10 @@ export class ThreeEngineService {
     this.parallaxPointer.x = (clientX / w) * 2 - 1;
     this.parallaxPointer.y = (clientY / h) * 2 - 1;
   }
+  setDeviceParallax(tiltX: number, tiltY: number): void {
+    this.parallaxPointer.x = THREE.MathUtils.clamp(tiltX, -1, 1);
+    this.parallaxPointer.y = THREE.MathUtils.clamp(tiltY, -1, 1);
+  }
   private updateParallax(delta: number): void {
     const camera = this.camera;
     const controls = this.controls;

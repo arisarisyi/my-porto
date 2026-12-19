@@ -14,6 +14,10 @@ import { AudioService } from '../../core/services/audio';
 import { CameraTourService } from '../../core/services/camera-tour';
 import { SCREEN_MESH_PREFIX, ThreeEngineService } from '../../core/services/three-engine';
 import { UiStateService } from '../../core/services/ui-state';
+
+/** Tilt in degrees that maps to a full (-1..1) parallax sway. */
+const DEVICE_TILT_RANGE_DEGREES = 28;
+
 @Component({
   selector: 'app-command-center',
   templateUrl: './command-center.html',
@@ -217,11 +221,82 @@ export class CommandCenterComponent {
     canvas.addEventListener('pointermove', onPointerMove);
     canvas.addEventListener('click', onClick);
     window.addEventListener('keydown', onKeyDown);
+    const removeDeviceParallax = this.bindDeviceParallax(canvas);
     this.removeListeners = () => {
       canvas.removeEventListener('pointerdown', onPointerDown);
       canvas.removeEventListener('pointermove', onPointerMove);
       canvas.removeEventListener('click', onClick);
       window.removeEventListener('keydown', onKeyDown);
+      removeDeviceParallax?.();
     };
+  }
+
+  /**
+   * Mobile tilt parallax: feeds the same parallax target as the cursor, but
+   * from `deviceorientation` events. Touch devices only; iOS additionally
+   * needs a one-time permission grant from a user gesture, so the request is
+   * hung off the first tap on the canvas. The engine still gates the actual
+   * sway (dragging, camera animations, reduced motion).
+   */
+  private bindDeviceParallax(canvas: HTMLCanvasElement): (() => void) | null {
+    if (typeof window === 'undefined') return null;
+    if (!window.matchMedia('(pointer: coarse)').matches) return null;
+
+    const orientationCtor = window.DeviceOrientationEvent as
+      | (typeof DeviceOrientationEvent & {
+          requestPermission?: () => Promise<'granted' | 'denied'>;
+        })
+      | undefined;
+    if (!orientationCtor) return null;
+
+    const onOrientation = (event: DeviceOrientationEvent): void => {
+      const gamma = event.gamma ?? 0;
+      const beta = event.beta ?? 0;
+      // Neutral pose differs per screen orientation (portrait upright beta ~= 90,
+      // landscape ~= 0), so remap gamma/beta to screen axes first.
+      const angle =
+        window.screen.orientation?.angle ??
+        (window as unknown as { orientation?: number }).orientation ??
+        0;
+      let tiltX = 0;
+      let tiltY = 0;
+      if (angle === 90) {
+        tiltX = beta;
+        tiltY = gamma;
+      } else if (angle === 270 || angle === -90) {
+        tiltX = -beta;
+        tiltY = -gamma;
+      } else if (angle === 180) {
+        tiltX = -gamma;
+        tiltY = -(beta + 90);
+      } else {
+        tiltX = gamma;
+        tiltY = 90 - beta;
+      }
+      this.engine.setDeviceParallax(
+        tiltX / DEVICE_TILT_RANGE_DEGREES,
+        tiltY / DEVICE_TILT_RANGE_DEGREES,
+      );
+    };
+
+    const attach = (): void => window.addEventListener('deviceorientation', onOrientation);
+
+    if (typeof orientationCtor.requestPermission === 'function') {
+      const request = (): void => {
+        orientationCtor.requestPermission!()
+          .then((state) => {
+            if (state === 'granted') attach();
+          })
+          .catch(() => undefined);
+      };
+      canvas.addEventListener('touchend', request, { once: true });
+      return () => {
+        canvas.removeEventListener('touchend', request);
+        window.removeEventListener('deviceorientation', onOrientation);
+      };
+    }
+
+    attach();
+    return () => window.removeEventListener('deviceorientation', onOrientation);
   }
 }
